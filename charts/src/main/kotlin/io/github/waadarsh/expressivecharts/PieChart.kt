@@ -1,7 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.atan2
@@ -49,7 +48,7 @@ public fun PieChart(
 ) {
     val reveal by rememberReveal(entries)
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
-    val lift by animateFloatAsState(if (selected == null) 0f else 1f, spring(0.5f, 400f), label = "lift")
+    val lift by animateFloatAsState(if (selected == null) 0f else 1f, fastSpatial(), label = "lift")
     val slices = pieSlices(entries.map { it.value })
     val total = entries.sumOf { if (it.value.isFinite() && it.value > 0f) it.value.toDouble() else 0.0 }.toFloat()
     fun percent(i: Int) = if (total > 0f) (slices[i].sweep / 3.6f).roundToInt() else 0
@@ -94,12 +93,18 @@ public fun PieChart(
             }
             if (hole > 0.35f) {
                 val i = selected
-                Text(
-                    text = if (i == null) formatValue(total) else "${entries[i].label}\n${percent(i)}%",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = if (i == null) formatValue(total) else "${percent(i)}%",
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (i == null) "Total" else entries[i].label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.label,
+                    )
+                }
             }
         }
         ChartLegend(

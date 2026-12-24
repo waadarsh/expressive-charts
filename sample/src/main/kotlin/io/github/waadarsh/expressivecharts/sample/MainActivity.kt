@@ -28,6 +28,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -37,8 +38,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // `adb shell am start ... --es chart bar` shows a single chart, handy for screenshots.
         val only = intent.getStringExtra("chart")
+        // `--es theme light|dark` overrides the system setting.
+        val theme = intent.getStringExtra("theme")
         setContent {
-            val dark = isSystemInDarkTheme()
+            val dark = theme?.let { it == "dark" } ?: isSystemInDarkTheme()
             val context = LocalContext.current
             val scheme = when {
                 Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -66,7 +69,7 @@ private fun Gallery(only: String?) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(demo.title, style = MaterialTheme.typography.titleMedium)
+                        Text(demo.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         demo.content()
                     }
                 }

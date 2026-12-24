@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -24,6 +26,7 @@ public fun Histogram(
     values: List<Float>,
     modifier: Modifier = Modifier,
     binCount: Int = 8,
+    showMean: Boolean = true,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
 ) {
     val measurer = rememberTextMeasurer()
@@ -32,6 +35,8 @@ public fun Histogram(
     val reveal by rememberReveal(bins)
     var selected by remember(bins) { mutableStateOf<Int?>(null) }
     val plotRef = remember { PlotRef() }
+    val emphasis by rememberEmphasis(selected)
+    val mean = remember(values) { values.filter { it.isFinite() }.let { if (it.isEmpty()) null else it.average().toFloat() } }
     val scale = niceScale(0f, bins.maxOfOrNull { it.count }?.toFloat() ?: 1f)
     val edges = if (bins.isEmpty()) emptyList() else bins.map { formatValue(it.from) } + formatValue(bins.last().to)
     val description = bins.joinToString { "${formatValue(it.from)} to ${formatValue(it.to)}: ${it.count}" }
@@ -54,9 +59,18 @@ public fun Histogram(
         val slot = plot.width / bins.size
         bins.forEachIndexed { i, bin ->
             val left = plot.left + slot * i
-            val color = colors.seriesColor(0).copy(alpha = if (selected == null || selected == i) 1f else 0.4f)
+            val color = colors.seriesColor(0).copy(alpha = if (selected == null || selected == i) 1f else 0.38f)
+            val pop = if (selected == i) emphasis else 0f
             val rect = Rect(left + 1.dp.toPx(), scale.y(bin.count * reveal, plot), left + slot - 1.dp.toPx(), plot.bottom)
-            drawBar(rect, color, true, 6.dp.toPx(), 2.dp.toPx())
+            drawBar(rect, color, true, (6 + 8 * pop).dp.toPx(), 2.dp.toPx())
+        }
+        if (showMean && mean != null) {
+            val lo = bins.first().from
+            val x = plot.left + (mean - lo) / (bins.last().to - lo) * plot.width
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+            drawLine(colors.seriesColor(1), Offset(x, plot.top), Offset(x, plot.bottom), 2.dp.toPx(), pathEffect = dash)
+            val label = measurer.measure("Mean ${formatValue(mean)}", textStyle.copy(color = colors.label))
+            drawText(label, topLeft = Offset((x + 6.dp.toPx()).coerceAtMost(plot.right - label.size.width), plot.top))
         }
         selected?.takeIf { it < bins.size }?.let { i ->
             val bin = bins[i]

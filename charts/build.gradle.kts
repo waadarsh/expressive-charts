@@ -37,6 +37,17 @@ publishing {
     publications {
         register<MavenPublication>("release") {
             artifactId = "expressive-charts"
+            pom {
+                name = "Expressive Charts"
+                description = "Material 3 Expressive charts for Jetpack Compose"
+                url = "https://github.com/waadarsh/expressive-charts"
+                licenses {
+                    license {
+                        name = "Apache-2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                    }
+                }
+            }
             afterEvaluate { from(components["release"]) }
         }
     }

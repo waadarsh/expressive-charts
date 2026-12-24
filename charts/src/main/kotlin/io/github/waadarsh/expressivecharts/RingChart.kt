@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
@@ -49,7 +50,7 @@ public data class Ring(val label: String, val progress: Float, val color: Color 
 public fun RingChart(
     rings: List<Ring>,
     modifier: Modifier = Modifier,
-    wavy: Boolean = true,
+    wavy: Boolean = false,
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
 ) {
@@ -113,7 +114,7 @@ public fun GaugeChart(
             progressArc(radius, 135f, 270f, target * reveal, stroke, if (wavy) stroke * 0.18f else 0f, phase, colors.seriesColor(0), colors.track)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(valueLabel, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+            Text(valueLabel, style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
             if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.label)
         }
     }

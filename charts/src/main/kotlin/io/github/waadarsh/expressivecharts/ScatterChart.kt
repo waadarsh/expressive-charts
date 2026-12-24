@@ -22,8 +22,9 @@ import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.hypot
 
+/** [size] is an optional third value, shown as the marker's area. */
 @Immutable
-public data class ScatterPoint(val x: Float, val y: Float)
+public data class ScatterPoint(val x: Float, val y: Float, val size: Float? = null)
 
 @Immutable
 public data class ScatterSeries(val label: String, val points: List<ScatterPoint>, val color: Color = Color.Unspecified)
@@ -40,10 +41,12 @@ public fun ScatterChart(
     val reveal by rememberReveal(series)
     var selected by remember(series) { mutableStateOf<Pair<Int, Int>?>(null) }
     val hits = remember(series) { mutableMapOf<Pair<Int, Int>, Offset>() }
+    val emphasis by rememberEmphasis(selected)
 
     val all = series.flatMap { it.points }.filter { it.x.isFinite() && it.y.isFinite() }
     val xs = niceScale(all.minOfOrNull { it.x } ?: 0f, all.maxOfOrNull { it.x } ?: 1f)
     val ys = niceScale(all.minOfOrNull { it.y } ?: 0f, all.maxOfOrNull { it.y } ?: 1f)
+    val largest = all.mapNotNull { it.size?.takeIf(Float::isFinite) }.maxOrNull() ?: 0f
     val description = series.joinToString { "${it.label}: ${it.points.size} points" }
 
     Column(modifier) {
@@ -65,8 +68,10 @@ public fun ScatterChart(
                     if (!pt.x.isFinite() || !pt.y.isFinite()) return@forEachIndexed
                     val at = Offset(plot.left + xs.fraction(pt.x) * plot.width, ys.y(pt.y, plot))
                     hits[s to i] = at
-                    val grow = if (selected == s to i) 1.8f else 1f
-                    drawMarker(s, at, 10.dp.toPx() * grow * reveal.coerceAtLeast(0f), colors.seriesColor(s, one.color), colors.surface)
+                    val grow = if (selected == s to i) 1f + 0.6f * emphasis else 1f
+                    val base = pt.size?.takeIf { it.isFinite() && largest > 0f }
+                        ?.let { 7f + 13f * kotlin.math.sqrt((it / largest).coerceIn(0f, 1f)) } ?: 10f
+                    drawMarker(s, at, base.dp.toPx() * grow * reveal.coerceAtLeast(0f), colors.seriesColor(s, one.color), colors.surface)
                 }
             }
             selected?.let { key ->

@@ -1,8 +1,5 @@
 package io.github.waadarsh.expressivecharts.internal
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -19,9 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,16 +40,6 @@ import io.github.waadarsh.expressivecharts.ChartColors
 import io.github.waadarsh.expressivecharts.ExpressiveChartDefaults
 import androidx.compose.ui.graphics.asComposePath
 import kotlin.math.roundToInt
-
-/** 0 to 1 entrance progress. Restarts when [key] changes; the default spring overshoots a little. */
-@Composable
-internal fun rememberReveal(key: Any?, spec: FiniteAnimationSpec<Float>? = null): State<Float> {
-    val animatable = remember(key) { Animatable(0f) }
-    LaunchedEffect(animatable) {
-        animatable.animateTo(1f, spec ?: spring(dampingRatio = 0.75f, stiffness = 120f))
-    }
-    return animatable.asState()
-}
 
 /** Reports the position of a tap or a horizontal drag, leaving vertical scrolling to the parent. */
 internal fun Modifier.chartPointer(key: Any?, onPoint: PointerInputScope.(position: Offset, isTap: Boolean) -> Unit): Modifier = this

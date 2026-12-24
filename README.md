@@ -12,24 +12,24 @@ Material 3 has no official chart components. This is an independent design, not 
 
 ## Gallery
 
-| Line | Wavy line | Area |
+| Line | Area | Histogram |
 |---|---|---|
-| ![Line](docs/screenshots/line.png) | ![Wavy line](docs/screenshots/wavy.png) | ![Area](docs/screenshots/area.png) |
+| ![Line](docs/screenshots/line.png) | ![Area](docs/screenshots/area.png) | ![Histogram](docs/screenshots/histogram.png) |
 | **Stacked area** | **Bar** | **Grouped bar** |
 | ![Stacked area](docs/screenshots/area-stacked.png) | ![Bar](docs/screenshots/bar.png) | ![Grouped bar](docs/screenshots/bar-grouped.png) |
 | **Stacked bar** | **Pie** | **Donut** |
 | ![Stacked bar](docs/screenshots/bar-stacked.png) | ![Pie](docs/screenshots/pie.png) | ![Donut](docs/screenshots/donut.png) |
 | **Rings** | **Gauge** | **Scatter** |
 | ![Rings](docs/screenshots/ring.png) | ![Gauge](docs/screenshots/gauge.png) | ![Scatter](docs/screenshots/scatter.png) |
-| **Histogram** | **Heatmap** | **Radar** |
-| ![Histogram](docs/screenshots/histogram.png) | ![Heatmap](docs/screenshots/heatmap.png) | ![Radar](docs/screenshots/radar.png) |
-| **Box plot** | **Candlestick** | **Timeline** |
-| ![Box plot](docs/screenshots/box.png) | ![Candlestick](docs/screenshots/candlestick.png) | ![Timeline](docs/screenshots/timeline.png) |
+| **Heatmap** | **Radar** | **Timeline** |
+| ![Heatmap](docs/screenshots/heatmap.png) | ![Radar](docs/screenshots/radar.png) | ![Timeline](docs/screenshots/timeline.png) |
+| **Box plot** | **Candlestick** | **Selected bar** |
+| ![Box plot](docs/screenshots/box.png) | ![Candlestick](docs/screenshots/candlestick.png) | ![Selected bar](docs/screenshots/tap-bar.png) |
 
-| **Metric tiles and sparkline** | **Goal line** | **After switching range** |
-| ![Tiles](docs/screenshots/tiles.png) | ![Goal](docs/screenshots/goal.png) | ![Goal, last week](docs/screenshots/goal-switched.png) |
+| **Metric tiles and sparkline** | **Goal line** | **Light theme** |
+| ![Tiles](docs/screenshots/tiles.png) | ![Goal](docs/screenshots/goal.png) | ![Light donut](docs/screenshots/light-donut.png) |
 
-Tap or drag to read values. Line, area and bar charts show them above the plot, so they never cover the data:
+Tap or drag to read values. A single series shows a large headline value above the plot; several series turn the legend into a readout, so values never cover the data:
 
 | Line | Donut | Stacked bar |
 |---|---|---|
@@ -40,7 +40,8 @@ Tap or drag to read values. Line, area and bar charts show them above the plot, 
 Google publishes no Material 3 Expressive chart guide that I could find, so these choices borrow from the nearest sources:
 
 - [Material 2 data visualization](https://m2.material.io/design/communication/data-visualization.html) (no longer maintained): slightly rounded bar tops that keep lengths readable, zero baselines, details on demand without covering the plot, legends above the chart on phones, threshold lines, motion between data states.
-- [Material 3 progress indicators](https://m3.material.io/components/progress-indicators/specs): wavy active indicator, separated track. The ripple flattens near empty and full, as Compose's wavy indicator does.
+- [Material 3 progress indicators](https://m3.material.io/components/progress-indicators/specs): wavy active indicator and separated track, with the wave easing out at both ends.
+- A critique and mockup generated with Google Gemini: no waves on data, larger headline values, muted unselected bars, a mean line, bubble sizes and better separated series colours.
 - The [Google Health app](https://9to5google.com/2026/12/04/google-health-5-14-update-search-today/): pill tiles whose background fills toward a goal.
 
 If you need scrolling, zooming or very large datasets, use a mature library such as [Vico](https://github.com/patrykandpatrick/vico). This one aims at the Expressive look for small, glanceable data.
@@ -92,20 +93,20 @@ Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`Expres
 
 | Composable | Main parameters | Touch |
 |---|---|---|
-| `LineChart` | `series`, `xLabels`, `style` (`Straight`, `Smooth`, `Wavy`), `showMarkers` | tap, drag |
+| `LineChart` | `series`, `xLabels`, `style` (`Straight`, `Smooth`), `showMarkers` | tap, drag |
 | `AreaChart` | `series`, `xLabels`, `stacked`, `style` | tap, drag |
 | `BarChart` | `series`, `categories`, `mode` (`Grouped`, `Stacked`) | tap, drag |
 | `PieChart` / `DonutChart` | `entries`, `holeFraction` | tap |
 | `RingChart` | `rings`, `wavy`, `animateWave` | |
 | `GaugeChart` | `value`, `range`, `label`, `valueLabel`, `wavy`, `animateWave` | |
-| `ScatterChart` | `series` of `ScatterPoint` | tap |
-| `Histogram` | `values`, `binCount` | tap, drag |
+| `ScatterChart` | `series` of `ScatterPoint(x, y, size?)` | tap |
+| `Histogram` | `values`, `binCount`, `showMean` | tap, drag |
 | `Heatmap` | `values` (rows), `rowLabels`, `columnLabels` | tap, drag |
 | `RadarChart` | `series`, `axes` (three or more) | |
 | `BoxPlot` | `groups` of `BoxStats.from(samples)` | |
 | `CandlestickChart` | `candles` | tap, drag |
 | `TimelineChart` | `spans`, `formatTick` | |
-| `MetricTile` | `label`, `value`, `progress`, `icon` | |
+| `MetricTile` | `label`, `value`, `progress`, `icon`, `indicator` (`Fill`, `Wave`) | |
 | `Sparkline` | `values` | |
 
 `LineChart`, `AreaChart` and `BarChart` also take `goal = Goal(value, label)`.
@@ -142,20 +143,24 @@ TimelineChart(listOf(TimelineSpan("Design", 9f, 11.5f)), formatTick = { "${it.to
 
 ## Colour and theming
 
-`ExpressiveChartDefaults.colors()` maps the theme's roles onto chart parts. Wallpaper-derived schemes can produce series colours that are close to each other. When telling series apart matters more, use the fixed hues:
+Chrome (grid, labels, tracks) comes from `MaterialTheme`. The six series colours are grown from the theme's primary colour: the first is primary itself, the others turn its hue and vary lightness, so they follow dynamic colour but stay distinct. For six sample theme colours, the first four passed simulated colour-blindness and normal-vision separation checks; some light-theme pairs are only just above the floor, which is why marker shapes differ too.
 
 ```kotlin
-LineChart(sales, colors = ExpressiveChartDefaults.distinctColors())
+ExpressiveChartDefaults.colors()          // default, described above
+ExpressiveChartDefaults.themeColors()     // series taken straight from theme roles
+ExpressiveChartDefaults.distinctColors()  // fixed hues that ignore the theme
 ```
 
-Override one series with `ChartSeries(..., color = Color(0xFF00897B))`, or everything with `ExpressiveChartDefaults.colors().copy(...)`. There are six series colours; after that they repeat, so group the tail into "Other".
+Override one series with `ChartSeries(..., color = Color(0xFF00897B))`, or everything with `colors().copy(...)`. After six series the colours repeat, so group the tail into "Other".
+
+Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveTheme` to get the expressive springs.
 
 ## Behaviour and limits
 
 - `NaN` and infinite values are gaps in line charts and are ignored or treated as zero elsewhere.
-- Smooth lines use monotone interpolation, so they never overshoot the data. The wavy style is decorative: the line ripples between points but passes through them.
+- Smooth lines use monotone interpolation, so they never overshoot the data. Waves are used only for progress (gauge, optional rings and metric tiles), never on data lines.
 - Stacked areas treat negative values as zero. Stacked bars grow negatives downward.
-- Line, area, bar charts and sparklines spring from old values to new ones; the axis jumps to its new range. Other charts replay their entrance.
+- Line, area, bar charts and sparklines spring from old values to new ones; the axis jumps to its new range. A selected bar springs rounder and wider. Other charts replay their entrance.
 - Overlapping area charts get hard to read past two series; use `stacked = true`.
 - These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
 - No zoom, pan or scrolling for long series. Crowded x labels are thinned.
@@ -181,4 +186,6 @@ The unit tests cover the maths (scales, interpolation, stacking, slices, bins, q
 
 ## Licence
 
-Not chosen yet.
+[Apache License 2.0](LICENSE). You may use, modify and redistribute it, including commercially.
+
+Copyright 2026 waadarsh

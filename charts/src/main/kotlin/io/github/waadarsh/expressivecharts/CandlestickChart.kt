@@ -63,7 +63,7 @@ public fun CandlestickChart(
         plotRef.rect = plot
         if (valid.isEmpty()) return@Canvas
         val slot = plot.width / valid.size
-        val width = minOf(slot * 0.6f, 20.dp.toPx())
+        val width = minOf(slot * 0.66f, 24.dp.toPx())
         valid.forEachIndexed { i, c ->
             val x = plot.left + slot * (i + 0.5f)
             val rising = c.close >= c.open

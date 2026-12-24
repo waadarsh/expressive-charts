@@ -1,9 +1,7 @@
 package io.github.waadarsh.expressivecharts.internal
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import io.github.waadarsh.expressivecharts.Goal
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -53,22 +51,10 @@ internal fun DrawScope.drawFrame(
 
 internal fun AxisScale.y(value: Float, plot: Rect): Float = plot.bottom - fraction(value) * plot.height
 
-internal fun DrawScope.drawGoal(measurer: TextMeasurer, goal: Goal, scale: AxisScale, plot: Rect, colors: ChartColors, style: TextStyle) {
+internal fun DrawScope.drawGoal(goal: Goal, scale: AxisScale, plot: Rect, colors: ChartColors) {
     val y = scale.y(goal.value, plot)
     val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
     drawLine(colors.label, Offset(plot.left, y), Offset(plot.right, y), 1.5.dp.toPx(), pathEffect = dash)
-    if (goal.label.isNotEmpty()) {
-        val text = measurer.measure(goal.label, style.copy(color = colors.label))
-        val at = Offset(plot.right - text.size.width - 6.dp.toPx(), (y - text.size.height - 6.dp.toPx()).coerceAtLeast(0f))
-        // A pill keeps the label readable where it crosses a bar or line.
-        drawRoundRect(
-            colors.surface,
-            Offset(at.x - 6.dp.toPx(), at.y - 2.dp.toPx()),
-            Size(text.size.width + 12.dp.toPx(), text.size.height + 4.dp.toPx()),
-            CornerRadius(8.dp.toPx()),
-        )
-        drawText(text, topLeft = at)
-    }
 }
 
 internal fun DrawScope.drawEmpty(measurer: TextMeasurer, colors: ChartColors, style: TextStyle) {

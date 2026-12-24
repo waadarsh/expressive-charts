@@ -88,7 +88,10 @@ internal fun wavyArc(
     var d = 0f
     while (true) {
         val at = minOf(d, sweep)
-        val wobble = amplitude * sin((at / 360f * waves) * 2f * PI.toFloat() + phase)
+        // Taper over half a wavelength at each end so caps sit on the true radius.
+        val ramp = 180f / waves
+        val taper = if (sweep >= 359.9f) 1f else (minOf(at, sweep - at) / ramp).coerceIn(0f, 1f)
+        val wobble = amplitude * taper * sin((at / 360f * waves) * 2f * PI.toFloat() + phase)
         val p = polar(center, radius + wobble, start + at)
         if (d == 0f) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
         if (d >= sweep) return path

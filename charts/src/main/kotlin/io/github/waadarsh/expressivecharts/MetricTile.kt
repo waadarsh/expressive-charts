@@ -13,8 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,9 +31,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+/** How a [MetricTile] shows progress. */
+public enum class MetricIndicator {
+    /** The tile's background fills. */
+    Fill,
+
+    /** A Material 3 wavy progress bar under the value. */
+    Wave,
+}
 
 /**
  * A glanceable pill whose background fills with progress toward a goal, for dashboards.
@@ -37,6 +51,7 @@ import kotlin.math.roundToInt
  * @param progress 0 to 1, or null for a plain tile.
  * @param icon drawn in a circle at the start.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun MetricTile(
     label: String,
@@ -44,6 +59,7 @@ public fun MetricTile(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     color: Color = MaterialTheme.colorScheme.primary,
+    indicator: MetricIndicator = MetricIndicator.Fill,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val target = progress?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
@@ -53,11 +69,11 @@ public fun MetricTile(
         modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clip(CircleShape)
+            .clip(if (indicator == MetricIndicator.Fill) CircleShape else MaterialTheme.shapes.extraLarge)
             .background(color.copy(alpha = 0.16f))
             .drawBehind {
                 val width = size.width * shown.coerceIn(0f, 1f)
-                if (width > 0f) {
+                if (indicator == MetricIndicator.Fill && width > 0f) {
                     val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
                     drawRoundRect(color.copy(alpha = 0.32f), Offset(x, 0f), Size(width, size.height), CornerRadius(8.dp.toPx()))
                 }
@@ -68,14 +84,21 @@ public fun MetricTile(
     ) {
         if (icon != null) {
             Box(
-                Modifier.size(40.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.surface, MaterialShapes.Cookie9Sided.toShape()),
                 contentAlignment = Alignment.Center,
             ) { icon() }
             Spacer(Modifier.width(12.dp))
         }
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(value, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
+            if (indicator == MetricIndicator.Wave && progress != null) {
+                LinearWavyProgressIndicator(
+                    progress = { shown.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    color = color,
+                )
+            }
         }
     }
 }

@@ -46,6 +46,7 @@ public fun BarChart(
     var selected by remember(series, mode) { mutableStateOf<Int?>(null) }
     val haptics = LocalHapticFeedback.current
     val plotRef = remember { PlotRef() }
+    val emphasis by rememberEmphasis(selected)
 
     val count = maxOf(categories.size, series.maxOfOrNull { it.values.size } ?: 0)
     fun segmentsOf(rows: List<List<Float>>) = if (mode == BarMode.Stacked) {
@@ -63,7 +64,7 @@ public fun BarChart(
     }
 
     Column(modifier) {
-        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, selected?.let { labels.getOrNull(it) }, selected)
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -94,7 +95,9 @@ public fun BarChart(
 
             for (i in 0 until count) {
                 val left = plot.left + slot * i + (slot - used) / 2f
-                val alpha = if (selected == null || selected == i) 1f else 0.4f
+                val alpha = if (selected == null || selected == i) 1f else 0.38f
+                val pop = if (selected == i) emphasis else 0f
+                val swell = 2.dp.toPx() * pop
                 series.forEachIndexed { s, one ->
                     val segment = segments[s].getOrNull(i) ?: return@forEachIndexed
                     if (segment.start == segment.end) return@forEachIndexed
@@ -108,15 +111,15 @@ public fun BarChart(
                         n.start != n.end && (n.end > n.start) == up
                     }
                     val rect = if (up) {
-                        Rect(x, if (outer) b else b + gap, x + barWidth, a)
+                        Rect(x - swell, if (outer) b else b + gap, x + barWidth + swell, a)
                     } else {
-                        Rect(x, a, x + barWidth, if (outer) b else b - gap)
+                        Rect(x - swell, a, x + barWidth + swell, if (outer) b else b - gap)
                     }
-                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, if (outer) 6.dp.toPx() else 2.dp.toPx(), 2.dp.toPx())
+                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, if (outer) (6 + 8 * pop).dp.toPx() else 2.dp.toPx(), 2.dp.toPx())
                 }
             }
 
-            goal?.let { drawGoal(measurer, it, scale, plot, colors, textStyle) }
+            goal?.let { drawGoal(it, scale, plot, colors) }
         }
     }
 }

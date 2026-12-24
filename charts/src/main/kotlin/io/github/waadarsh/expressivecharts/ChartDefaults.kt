@@ -44,9 +44,20 @@ public data class ChartColors(
 public object ExpressiveChartDefaults {
     public val Height: Dp = 220.dp
 
-    /** Colours taken from the current theme, so dynamic colour and dark mode just work. */
+    /**
+     * The default. Chrome comes from the theme; series colours are grown from its primary colour,
+     * so they follow dynamic colour but stay easy to tell apart.
+     */
     @Composable
     public fun colors(): ChartColors {
+        val scheme = MaterialTheme.colorScheme
+        val dark = scheme.surface.luminance() < 0.5f
+        return themeColors().copy(series = harmonizedSeries(scheme.primary, dark))
+    }
+
+    /** Series colours taken straight from the theme's roles. Some schemes make these look alike. */
+    @Composable
+    public fun themeColors(): ChartColors {
         val c = MaterialTheme.colorScheme
         return ChartColors(
             series = listOf(c.primary, c.tertiary, c.secondary, c.inversePrimary, c.error, c.outline),
@@ -73,7 +84,7 @@ public object ExpressiveChartDefaults {
         } else {
             listOf(0xFF257DE0, 0xFFF47230, 0xFF00B894, 0xFFF2A600, 0xFFEE7FAC, 0xFF008A17)
         }
-        return colors().copy(series = hues.map { Color(it) })
+        return themeColors().copy(series = hues.map { Color(it) })
     }
 
     /** Marker shape for slot [index]: a second cue besides colour. */

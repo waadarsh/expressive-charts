@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.*
 import kotlin.math.roundToInt
@@ -33,20 +37,23 @@ val demos: List<Demo> = listOf(
     Demo("tiles", "Metric tiles") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile("Steps", "2,045", progress = 0.25f) { Text("👟") }
-            MetricTile("Zone minutes", "16", progress = 0.72f, color = MaterialTheme.colorScheme.tertiary) { Text("⚡") }
+            MetricTile("Zone minutes", "16", progress = 0.72f, color = MaterialTheme.colorScheme.tertiary, indicator = MetricIndicator.Wave) { Text("⚡") }
             Sparkline(listOf(61f, 64f, 60f, 67f, 72f, 69f, 75f))
         }
     },
     Demo("goal", "Goal · tap to switch range") {
         var week by remember { mutableStateOf(true) }
         Column {
-            TextButton(onClick = { week = !week }) { Text(if (week) "This week" else "Last week") }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("This week", "Last week").forEachIndexed { i, name ->
+                    SegmentedButton(week == (i == 0), { week = i == 0 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                }
+            }
             val steps = if (week) listOf(6f, 9f, 7f, 11f, 8f, 12f, 10f) else listOf(9f, 5f, 10f, 6f, 12f, 7f, 8f)
             BarChart(listOf(ChartSeries("Steps (k)", steps)), days, goal = Goal(10f, "Goal 10k"))
         }
     },
     Demo("line", "Line · smooth") { LineChart(sales, xLabels = months) },
-    Demo("wavy", "Line · wavy") { LineChart(sales.take(1), xLabels = months, style = LineStyle.Wavy) },
     Demo("area", "Area") { AreaChart(traffic, xLabels = days) },
     Demo("area-stacked", "Area · stacked") { AreaChart(traffic, xLabels = days, stacked = true) },
     Demo("bar", "Bar") {
@@ -61,7 +68,7 @@ val demos: List<Demo> = listOf(
     Demo("scatter", "Scatter") {
         ScatterChart(
             listOf(
-                ScatterSeries("Group A", List(18) { ScatterPoint(it * 2.6f + 4, 18f + it * 2.2f + (it * 37 % 17)) }),
+                ScatterSeries("Group A", List(18) { ScatterPoint(it * 2.6f + 4, 18f + it * 2.2f + (it * 37 % 17), size = 1f + it % 5) }),
                 ScatterSeries("Group B", List(18) { ScatterPoint(it * 2.4f + 8, 62f - it * 1.9f + (it * 7 % 19)) }),
             ),
         )

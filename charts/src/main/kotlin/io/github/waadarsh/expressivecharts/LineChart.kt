@@ -18,7 +18,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -28,8 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** How a line is drawn between points. */
 public enum class LineStyle {
@@ -37,9 +34,6 @@ public enum class LineStyle {
 
     /** Monotone cubic: smooth without overshooting the data. */
     Smooth,
-
-    /** The smooth curve with a Material Expressive ripple. Decorative: points stay exact. */
-    Wavy,
 }
 
 /**
@@ -107,7 +101,7 @@ private fun LineAreaChart(
     }
 
     Column(modifier) {
-        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, selected?.let { xLabels.getOrNull(it) }, selected)
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, xLabels, selected, goal?.label)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -153,8 +147,7 @@ private fun LineAreaChart(
                                 drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.4f), color.copy(alpha = 0.02f)), plot.top, plot.bottom))
                             }
                         }
-                        val drawn = if (style == LineStyle.Wavy) wavy(line, 2.dp.toPx(), 28.dp.toPx()) else line
-                        drawPath(drawn, color, style = Stroke(if (area) 2.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(line, color, style = Stroke(if (area) 2.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         if (points.size == 1) drawMarker(s, points[0], 10.dp.toPx(), color, colors.surface)
                     }
                     if (showMarkers && count <= 16) {
@@ -165,7 +158,7 @@ private fun LineAreaChart(
                 }
             }
 
-            goal?.let { drawGoal(measurer, it, scale, plot, colors, textStyle) }
+            goal?.let { drawGoal(it, scale, plot, colors) }
 
             selected?.let { i ->
                 drawLine(colors.label, Offset(x(i), plot.top), Offset(x(i), plot.bottom), 1.dp.toPx())
@@ -207,29 +200,4 @@ private fun linePath(points: List<Offset>, smooth: Boolean): Path = Path().apply
             cubicTo(a.x + third, a.y + tangents[i - 1] / 3f, b.x - third, b.y - tangents[i] / 3f, b.x, b.y)
         }
     }
-}
-
-/** Offsets [path] along its normal by a sine wave. */
-private fun wavy(path: Path, amplitude: Float, wavelength: Float): Path {
-    val measure = PathMeasure().apply { setPath(path, false) }
-    val length = measure.length
-    if (length <= 0f) return path
-    // A whole number of half waves so both ends land on the true data points.
-    val halves = (length / (wavelength / 2f)).toInt().coerceAtLeast(1)
-    val out = Path()
-    var d = 0f
-    var first = true
-    while (d <= length) {
-        val p = measure.getPosition(d)
-        val t = measure.getTangent(d)
-        val off = amplitude * sin(d / length * halves * PI).toFloat()
-        val x = p.x - t.y * off
-        val y = p.y + t.x * off
-        if (first) out.moveTo(x, y) else out.lineTo(x, y)
-        first = false
-        d += 2f
-    }
-    val end = measure.getPosition(length)
-    out.lineTo(end.x, end.y)
-    return out
 }

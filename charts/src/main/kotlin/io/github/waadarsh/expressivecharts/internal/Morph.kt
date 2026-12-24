@@ -2,7 +2,6 @@ package io.github.waadarsh.expressivecharts.internal
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ private class Transition(initial: List<List<Float>>) {
 /** Returns [target], springing from whatever was on screen whenever it changes. */
 @Composable
 internal fun morphing(target: List<List<Float>>): List<List<Float>> {
+    val spec = slowSpatial()
     val state = remember { Transition(target) }
     if (target != state.to) {
             // Capture what is visible now, so an interrupted animation continues without a jump.
@@ -37,7 +37,7 @@ internal fun morphing(target: List<List<Float>>): List<List<Float>> {
             state.progress.snapTo(0f)
             state.rewound = true
         }
-        state.progress.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 200f))
+        state.progress.animateTo(1f, spec)
     }
     return state.current()
 }
