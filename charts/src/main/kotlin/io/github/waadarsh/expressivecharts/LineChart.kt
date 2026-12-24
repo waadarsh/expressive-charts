@@ -107,6 +107,9 @@ private fun LineAreaChart(
                 .fillMaxWidth()
                 .height(ExpressiveChartDefaults.Height)
                 .semantics { contentDescription = (if (area) "Area chart. " else "Line chart. ") + description }
+                .stepThrough(count, selected, { i ->
+                    "${xLabels.getOrElse(i) { "${i + 1}" }}: " + series.joinToString { "${it.label} ${formatValue(it.values.getOrElse(i) { Float.NaN })}" }
+                }) { selected = it }
                 .chartPointer(series to stacked) { p, isTap ->
                     val r = plotRef.rect
                     if (count > 0 && r.width > 0f) {
@@ -142,7 +145,7 @@ private fun LineAreaChart(
                             }
                             if (stacked) {
                                 drawPath(fill, colors.surface)
-                                drawPath(fill, color.copy(alpha = 0.55f))
+                                drawPath(fill, color.copy(alpha = 0.72f))
                             } else {
                                 drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = if (series.size > 1) 0.14f else 0.4f), color.copy(alpha = 0f)), plot.top, plot.bottom))
                             }

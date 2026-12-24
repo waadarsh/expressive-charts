@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,11 +45,16 @@ public fun Histogram(
     val edges = if (bins.isEmpty()) emptyList() else bins.map { formatValue(it.from) } + formatValue(bins.last().to)
     val description = bins.joinToString { "${formatValue(it.from)} to ${formatValue(it.to)}: ${it.count}" }
 
+    fun read(i: Int) = "${formatValue(bins[i].from)} – ${formatValue(bins[i].to)}  ·  ${bins[i].count}"
+
+    Column(modifier) {
+        Readout(selected?.takeIf { it < bins.size }?.let(::read))
     Canvas(
-        modifier
+        Modifier
             .fillMaxWidth()
             .height(ExpressiveChartDefaults.Height)
             .semantics { contentDescription = "Histogram. $description" }
+            .stepThrough(bins.size, selected, ::read) { selected = it }
             .chartPointer(bins) { p, isTap ->
                 val r = plotRef.rect
                 if (bins.isNotEmpty() && r.width > 0f) {
@@ -77,9 +83,6 @@ public fun Histogram(
             val label = measurer.measure("Mean ${formatValue(mean)}", textStyle.copy(color = colors.label))
             drawText(label, topLeft = Offset((x + 6.dp.toPx()).coerceAtMost(plot.right - label.size.width), plot.top))
         }
-        selected?.takeIf { it < bins.size }?.let { i ->
-            val bin = bins[i]
-            drawTooltip(measurer, "${formatValue(bin.from)} – ${formatValue(bin.to)}\n${bin.count}", Offset(plot.left + slot * (i + 0.5f), scale.y(bin.count.toFloat(), plot)), colors, textStyle)
-        }
+    }
     }
 }

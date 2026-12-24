@@ -27,8 +27,6 @@ public data class ChartColors(
     val label: Color,
     val surface: Color,
     val track: Color,
-    val tooltip: Color,
-    val onTooltip: Color,
     val positive: Color,
     val negative: Color,
 ) {
@@ -67,8 +65,6 @@ public object ExpressiveChartDefaults {
             label = c.onSurfaceVariant,
             surface = c.surfaceContainerLow,
             track = c.secondaryContainer,
-            tooltip = c.inverseSurface,
-            onTooltip = c.inverseOnSurface,
             positive = c.primary,
             negative = c.error,
         )

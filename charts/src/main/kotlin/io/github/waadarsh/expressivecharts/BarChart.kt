@@ -72,6 +72,9 @@ public fun BarChart(
                 .fillMaxWidth()
                 .height(ExpressiveChartDefaults.Height)
                 .semantics { contentDescription = "Bar chart. $description" }
+                .stepThrough(count, selected, { i ->
+                    "${labels[i]}: " + series.joinToString { "${it.label} ${formatValue(it.values.getOrElse(i) { Float.NaN })}" }
+                }) { selected = it }
                 .chartPointer(Triple(series, mode, categories)) { p, isTap ->
                     val r = plotRef.rect
                     if (count > 0 && r.width > 0f) {

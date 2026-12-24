@@ -58,7 +58,11 @@ public fun Heatmap(
         "${rowLabels.getOrElse(r) { "" }}: " + row.joinToString { formatValue(it) }
     }.joinToString(". ")
 
+    fun read(r: Int, c: Int) =
+        "${rowLabels.getOrElse(r) { "" }} ${columnLabels.getOrElse(c) { "" }}  ·  ${formatValue(values[r].getOrElse(c) { Float.NaN })}"
+
     Column(modifier) {
+        Readout(selected?.takeIf { it.first < rows }?.let { read(it.first, it.second) })
         if (finite.isNotEmpty()) {
             Row(
                 Modifier.padding(bottom = 8.dp),
@@ -77,6 +81,9 @@ public fun Heatmap(
             .fillMaxWidth()
             .height(ExpressiveChartDefaults.Height)
             .semantics { contentDescription = "Heatmap, ${formatValue(min)} to ${formatValue(max)}. $description" }
+            .stepThrough(rows * columns, selected?.let { it.first * columns + it.second }, { read(it / columns, it % columns) }) {
+                selected = it / columns to it % columns
+            }
             .chartPointer(values) { p, isTap ->
                 val r = plotRef.rect
                 if (rows > 0 && columns > 0 && r.contains(p)) {
@@ -113,10 +120,6 @@ public fun Heatmap(
             if (c % columnStep != 0 || c >= columns) return@forEachIndexed
             val layout = measurer.measure(label, labelStyle)
             drawText(layout, topLeft = Offset(plot.left + w * c + (w - layout.size.width) / 2, plot.bottom + 8.dp.toPx()))
-        }
-        selected?.takeIf { it.first < rows && it.second < values[it.first].size }?.let { (r, c) ->
-            val text = "${rowLabels.getOrElse(r) { "" }} ${columnLabels.getOrElse(c) { "" }}\n${formatValue(values[r][c])}"
-            drawTooltip(measurer, text, Offset(plot.left + w * (c + 0.5f), h * r), colors, textStyle)
         }
     }
     }

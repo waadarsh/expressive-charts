@@ -51,7 +51,9 @@ internal fun sectorPath(
     path.curve(polar(center, outer, outerEnd), polar(center, outer - c, outerEnd))
 
     if (inner <= 0f) {
-        val tip = polar(center, gap / 2f, start + sweep / 2f)
+        // Where the two inset edges meet, so the gap keeps one width all the way in.
+        val half = sin(sweep / 2f / toDeg).coerceAtLeast(0.05f)
+        val tip = polar(center, minOf(gap / 2f / half, outer / 2f), start + sweep / 2f)
         path.lineTo(tip.x, tip.y)
     } else {
         val padInner = minOf(angle(gap / 2f, inner), sweep / 3f)

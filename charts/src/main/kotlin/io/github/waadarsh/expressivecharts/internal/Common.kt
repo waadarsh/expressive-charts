@@ -20,10 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
@@ -32,13 +30,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
-import io.github.waadarsh.expressivecharts.ChartColors
 import io.github.waadarsh.expressivecharts.ExpressiveChartDefaults
 import androidx.compose.ui.graphics.asComposePath
 import kotlin.math.roundToInt
@@ -82,32 +76,10 @@ internal fun shapePath(polygon: RoundedPolygon, center: Offset, size: Float): Pa
 }
 
 /** A marker with a surface-coloured ring so overlapping marks stay separable. */
-internal fun DrawScope.drawMarker(index: Int, center: Offset, size: Float, color: Color, ring: Color) {
+internal fun DrawScope.drawMarker(index: Int, center: Offset, size: Float, color: Color, halo: Color, ring: Float = 4.dp.toPx()) {
     val path = shapePath(ExpressiveChartDefaults.markerShape(index), center, size)
-    drawPath(path, ring, style = Stroke(width = 4.dp.toPx()))
+    drawPath(path, halo, style = Stroke(width = ring))
     drawPath(path, color)
-}
-
-/** A floating value label near [anchor], kept inside the canvas. */
-internal fun DrawScope.drawTooltip(
-    measurer: TextMeasurer,
-    text: String,
-    anchor: Offset,
-    colors: ChartColors,
-    style: TextStyle,
-) {
-    val layout = measurer.measure(text, style.copy(color = colors.onTooltip))
-    val padX = 12.dp.toPx()
-    val padY = 8.dp.toPx()
-    val w = layout.size.width + padX * 2
-    val h = layout.size.height + padY * 2
-    val x = (anchor.x - w / 2).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
-    val above = anchor.y - h - 12.dp.toPx()
-    val y = if (above >= 0f) above else (anchor.y + 12.dp.toPx()).coerceAtMost(size.height - h)
-    translate(x, y) {
-        drawRoundRect(colors.tooltip, size = Size(w, h), cornerRadius = CornerRadius(16.dp.toPx()))
-        drawText(layout, topLeft = Offset(padX, padY))
-    }
 }
 
 /** Swatches use each series' marker shape, matching the plot. */

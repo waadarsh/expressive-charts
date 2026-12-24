@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,19 +50,30 @@ public fun ScatterChart(
     val largest = all.mapNotNull { it.size?.takeIf(Float::isFinite) }.maxOrNull() ?: 0f
     val description = series.joinToString { "${it.label}: ${it.points.size} points" }
 
+    val keys = series.flatMapIndexed { s, one -> one.points.indices.map { s to it } }
+    val haptics = LocalHapticFeedback.current
+    fun read(key: Pair<Int, Int>): String {
+        val point = series[key.first].points[key.second]
+        return "${series[key.first].label}  ·  ${formatValue(point.x)}, ${formatValue(point.y)}"
+    }
+
     Column(modifier) {
         if (series.size > 1) {
             ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(bottom = 8.dp))
         }
+        Readout(selected?.takeIf { it in keys }?.let(::read))
         Canvas(
             Modifier
                 .fillMaxWidth()
                 .height(ExpressiveChartDefaults.Height)
                 .semantics { contentDescription = "Scatter plot. $description" }
+                .stepThrough(keys.size, selected?.let { keys.indexOf(it) }, { read(keys[it]) }) { selected = keys[it] }
                 .chartPointer(series) { p, isTap ->
                     val near = hits.entries.minByOrNull { hypot(it.value.x - p.x, it.value.y - p.y) }
                         ?.takeIf { hypot(it.value.x - p.x, it.value.y - p.y) < 32.dp.toPx() }
-                    selected = toggled(selected, near?.key, isTap)
+                    val next = toggled(selected, near?.key, isTap)
+                    haptics.tickOnChange(selected, next)
+                    selected = next
                 },
         ) {
             val plot = drawFrame(measurer, ys, colors, textStyle, xs.ticks.map { formatValue(it) }, slotted = false)
@@ -74,13 +86,8 @@ public fun ScatterChart(
                     val grow = if (selected == s to i) 1f + 0.6f * emphasis else 1f
                     val base = pt.size?.takeIf { it.isFinite() && largest > 0f }
                         ?.let { 7f + 13f * kotlin.math.sqrt((it / largest).coerceIn(0f, 1f)) } ?: 10f
-                    drawMarker(s, at, base.dp.toPx() * grow * reveal.coerceAtLeast(0f), colors.seriesColor(s, one.color), colors.surface)
+                    drawMarker(s, at, base.dp.toPx() * grow * reveal.coerceAtLeast(0f), colors.seriesColor(s, one.color), colors.surface, ring = 5.dp.toPx())
                 }
-            }
-            selected?.let { key ->
-                val at = hits[key] ?: return@let
-                val pt = series[key.first].points[key.second]
-                drawTooltip(measurer, "${series[key.first].label}\n${formatValue(pt.x)}, ${formatValue(pt.y)}", at, colors, textStyle)
             }
         }
     }

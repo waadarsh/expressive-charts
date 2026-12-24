@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -57,6 +58,8 @@ public fun PieChart(
     val description = entries.indices.joinToString { "${entries[it].label} ${percent(it)} percent" }
     val hole = holeFraction.coerceIn(0f, 0.9f)
 
+    val haptics = LocalHapticFeedback.current
+
     Column(modifier) {
         ChartLegend(
             entries.mapIndexed { i, e -> "${e.label} ${percent(i)}%" },
@@ -69,6 +72,7 @@ public fun PieChart(
                     .fillMaxWidth()
                     .height(ExpressiveChartDefaults.Height)
                     .semantics { contentDescription = "Pie chart. $description" }
+                    .stepThrough(entries.size, selected, { "${entries[it].label} ${percent(it)} percent" }) { selected = it }
                     .chartPointer(entries to hole) { p, isTap ->
                         if (!isTap) return@chartPointer
                         val outer = minOf(size.width, size.height) / 2f
@@ -77,13 +81,14 @@ public fun PieChart(
                         val distance = hypot(dx, dy)
                         val angle = (Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f + 360f) % 360f
                         val hit = slices.indexOfFirst { angle >= it.start + 90f && angle < it.start + 90f + it.sweep }
-                        selected = if (distance > outer || distance < outer * hole * 0.8f || hit < 0) null else toggled(selected, hit, true)
+                        val next = if (distance > outer || distance < outer * hole * 0.8f || hit < 0) null else toggled(selected, hit, true)
+                        haptics.tickOnChange(selected, next)
+                        selected = next
                     },
             ) {
                 val grow = 8.dp.toPx()
                 val outer = size.minDimension / 2f - grow
-                // A pie keeps a small soft centre, so its slices do not pinch into a sharp point.
-                val inner = if (hole == 0f && slices.count { it.sweep > 0f } > 1) 8.dp.toPx() else outer * hole
+                val inner = outer * hole
                 slices.forEachIndexed { i, slice ->
                     if (slice.sweep <= 0f) return@forEachIndexed
                     val extra = if (selected == i) grow * lift else 0f

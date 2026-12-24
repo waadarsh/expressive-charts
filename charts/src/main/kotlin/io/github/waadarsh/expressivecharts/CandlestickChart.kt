@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,11 +51,18 @@ public fun CandlestickChart(
         "${it.label}: open ${formatValue(it.open)}, close ${formatValue(it.close)}"
     }
 
+    fun read(i: Int) = valid[i].let {
+        "${it.label}  ·  O ${formatValue(it.open)}  H ${formatValue(it.high)}  L ${formatValue(it.low)}  C ${formatValue(it.close)}"
+    }
+
+    Column(modifier) {
+        Readout(selected?.takeIf { it < valid.size }?.let(::read))
     Canvas(
-        modifier
+        Modifier
             .fillMaxWidth()
             .height(ExpressiveChartDefaults.Height)
             .semantics { contentDescription = "Candlestick chart. $description" }
+            .stepThrough(valid.size, selected, ::read) { selected = it }
             .chartPointer(candles) { p, isTap ->
                 val r = plotRef.rect
                 if (valid.isNotEmpty() && r.width > 0f) {
@@ -84,10 +92,6 @@ public fun CandlestickChart(
             val style = if (rising) Stroke(2.dp.toPx()) else androidx.compose.ui.graphics.drawscope.Fill
             drawRoundRect(color, Offset(x - width / 2, top), Size(width, bottom - top), radius, style)
         }
-        selected?.takeIf { it < valid.size }?.let { i ->
-            val c = valid[i]
-            val text = "${c.label}\nO ${formatValue(c.open)}  H ${formatValue(c.high)}\nL ${formatValue(c.low)}  C ${formatValue(c.close)}"
-            drawTooltip(measurer, text, Offset(plot.left + slot * (i + 0.5f), scale.y(c.high, plot)), colors, textStyle)
-        }
+    }
     }
 }

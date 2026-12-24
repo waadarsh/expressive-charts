@@ -43,7 +43,7 @@ private fun icon(path: String) = ImageVector.Builder(defaultWidth = 20.dp, defau
     .build()
 
 private val Bolt = icon("M13,2L4,14h6l-1,8 9,-12h-6z")
-private val Steps = icon("M4,3h6v10H4z M4,15h6v5H4z M14,7h6v10h-6z M14,19h6v3h-6z")
+private val Steps = icon("M7,2c2,0 3,2 3,5s-1,5 -3,5s-3,-2 -3,-5s1,-5 3,-5z M5,14h4v1c0,3 -4,3 -4,0z M17,7c2,0 3,2 3,5s-1,5 -3,5s-3,-2 -3,-5s1,-5 3,-5z M15,19h4v1c0,3 -4,3 -4,0z")
 
 val demos: List<Demo> = listOf(
     Demo("tiles", "Metric tiles") {

@@ -7,7 +7,7 @@ Material 3 has no official chart components. This is an independent design, not 
 - Drawn on Compose `Canvas`. No dependencies beyond Compose and Material 3.
 - Colours come from `MaterialTheme`, so dynamic colour and dark theme work without setup.
 - Each series gets its own marker shape and legend swatch, so identity does not rely on colour alone.
-- Every chart exposes a text summary to screen readers.
+- Every chart has a text summary for screen readers, and tappable charts can be stepped through mark by mark.
 - `minSdk` 24.
 
 ## Gallery
@@ -29,11 +29,13 @@ Material 3 has no official chart components. This is an independent design, not 
 | **Metric tiles and sparkline** | **Goal line** | **Light theme** |
 | ![Tiles](docs/screenshots/tiles.png) | ![Goal](docs/screenshots/goal.png) | ![Light donut](docs/screenshots/light-donut.png) |
 
-Tap or drag to read values. A single series shows a large headline value above the plot; several series turn the legend into a readout, so values never cover the data:
+Tap or drag to read values. They appear above the plot, never over the data: a large headline value, a legend that turns into a readout, or a readout line.
 
 | Line | Donut | Stacked bar |
 |---|---|---|
-| ![Line tooltip](docs/screenshots/tap-line.png) | ![Donut selection](docs/screenshots/tap-donut.png) | ![Bar tooltip](docs/screenshots/tap-bar-stacked.png) |
+| ![Selected line point](docs/screenshots/tap-line.png) | ![Selected donut slice](docs/screenshots/tap-donut.png) | ![Selected stack](docs/screenshots/tap-bar-stacked.png) |
+| **Box plot** | **Candlestick** | **Histogram** |
+| ![Selected box](docs/screenshots/tap-box.png) | ![Selected candle](docs/screenshots/tap-candlestick.png) | ![Selected bin](docs/screenshots/tap-histogram.png) |
 
 ## Design notes
 
@@ -165,7 +167,7 @@ Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveT
 - These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
 - No zoom, pan or scrolling for long series. Crowded x labels are thinned.
 - `animateWave` redraws every frame, so it is off by default.
-- Screen readers get one summary per chart, not point-by-point navigation.
+- Screen readers get a summary per chart. Line, area, bar, histogram, candlestick, box plot, pie, donut, scatter and heatmap charts also offer "Next item" and "Previous item" actions. This has not been tested with TalkBack.
 
 ## Build
 

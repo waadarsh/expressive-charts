@@ -69,6 +69,11 @@ public fun TimelineChart(
                 lastEnd = at + label.size.width + 4.dp.toPx()
             }
         }
+        // A faint guide per row ties short spans to their lane.
+        for (i in lanes.indices) {
+            val y = row * i + row / 2
+            drawLine(colors.grid.copy(alpha = 0.35f), Offset(left, y), Offset(right, y), 1.dp.toPx())
+        }
         names.forEachIndexed { i, name -> drawText(name, topLeft = Offset(0f, row * i + (row - name.size.height) / 2)) }
         valid.forEach { span ->
             val lane = lanes.indexOf(span.lane)
