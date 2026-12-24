@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.*
 import kotlin.math.roundToInt
@@ -62,7 +64,7 @@ val demos: List<Demo> = listOf(
                 }
             }
             val steps = if (week) listOf(6f, 9f, 7f, 11f, 8f, 12f, 10f) else listOf(9f, 5f, 10f, 6f, 12f, 7f, 8f)
-            BarChart(listOf(ChartSeries("Steps (k)", steps)), days, goal = Goal(10f, "Goal 10k"))
+            BarChart(listOf(ChartSeries("Steps (k)", steps)), days, goal = Goal(10f, "Goal 10k"), showLatest = true)
         }
     },
     Demo("line", "Line · smooth") { LineChart(sales, xLabels = months) },
@@ -73,6 +75,39 @@ val demos: List<Demo> = listOf(
     },
     Demo("bar-grouped", "Bar · grouped") { BarChart(sales, months) },
     Demo("bar-stacked", "Bar · stacked") { BarChart(sales, months, mode = BarMode.Stacked) },
+    Demo("bar-crowded", "Bar · crowded labels") {
+        BarChart(
+            listOf(ChartSeries("Used", listOf(9f, 7f, 8f, 12f, 3f, 2f)), ChartSeries("Seen", listOf(14f, 9f, 11f, 13f, 4f, 5f))),
+            listOf("BeiDou", "GLONASS", "Galileo", "GPS", "QZSS", "NavIC"),
+        )
+    },
+    Demo("bar-long", "Bar · long labels, units, colours") {
+        val hues = listOf(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.tertiary, Color.Unspecified)
+        BarChart(
+            listOf(ChartSeries("Time", listOf(14f, 6f, 22f, 31f, 0f))),
+            listOf("Stopped (under 5 km/h)", "Crawling (5-20)", "City (20-60)", "Open road (60-90)", "Fast (90+)"),
+            valueFormatter = { "${it.roundToInt()} min" },
+            barColor = { _, i -> hues.getOrElse(i) { Color.Unspecified } },
+        )
+    },
+    Demo("bar-zero", "Bar · all zero") {
+        BarChart(listOf(ChartSeries("Events", listOf(0f, 0f, 0f))), listOf("Hard brake", "Fast start", "Sharp turn"))
+    },
+    Demo("line-time", "Line · uneven times") {
+        LineChart(
+            listOf(
+                ChartSeries("Speed", listOf(0f, 18f, 42f, 39f, 7f, 55f, 61f)),
+                ChartSeries("Brake", listOf(Float.NaN, Float.NaN, Float.NaN, 39f, Float.NaN, Float.NaN, Float.NaN)),
+            ),
+            xValues = listOf(0f, 1f, 3f, 4f, 9f, 17f, 20f),
+            xFormatter = { "${it.roundToInt()} min" },
+        )
+    },
+    Demo("gauge-unit", "Gauge · long value") { GaugeChart(26f, range = 0f..50f, label = "Signal", valueLabel = "26.0 dB-Hz") },
+    Demo("gauge-small", "Gauge · small, with unit") { GaugeChart(26f, Modifier.width(140.dp).height(140.dp), range = 0f..50f, unit = "dB-Hz") },
+    Demo("donut-center", "Donut · own centre") {
+        DonutChart(listOf(PieEntry("Moving", 936_000f), PieEntry("Stopped", 214_000f)), centerValue = "15.6 min", centerLabel = "Moving")
+    },
     Demo("pie", "Pie") { PieChart(share) },
     Demo("donut", "Donut") { DonutChart(share) },
     Demo("ring", "Rings") { RingChart(listOf(Ring("Move", 0.82f), Ring("Exercise", 0.56f), Ring("Stand", 0.7f))) },

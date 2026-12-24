@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -29,7 +31,12 @@ public enum class BarMode { Grouped, Stacked }
  * Vertical bar chart for one or many series. Negative values hang below zero.
  * Tap a category to read its values.
  *
- * @param categories one label per bar or group.
+ * @param categories one label per bar or group. Crowded labels wrap or slant; none are skipped
+ *   unless the bars are too thin to label at all.
+ * @param showLatest with one series and nothing selected, headline the last value.
+ * @param valueFormatter text for values on the axis, in the header and for screen readers.
+ * @param barColor colour for one bar, by series and category index. Return [Color.Unspecified]
+ *   to keep the series colour.
  */
 @Composable
 public fun BarChart(
@@ -39,6 +46,9 @@ public fun BarChart(
     mode: BarMode = BarMode.Grouped,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     goal: Goal? = null,
+    showLatest: Boolean = false,
+    valueFormatter: (Float) -> String = ::formatValue,
+    barColor: (series: Int, category: Int) -> Color = { _, _ -> Color.Unspecified },
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -62,18 +72,18 @@ public fun BarChart(
     val scale = niceScale(minOf(0f, ends.minOrNull() ?: 0f), maxOf(0f, ends.maxOrNull() ?: 1f))
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
     val description = series.joinToString(". ") { s ->
-        "${s.label}: " + s.values.mapIndexed { i, v -> "${labels[i]} ${formatValue(v)}" }.joinToString()
+        "${s.label}: " + s.values.mapIndexed { i, v -> "${labels[i]} ${valueFormatter(v)}" }.joinToString()
     }
 
     Column(modifier) {
-        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label)
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label, showLatest, valueFormatter)
         Canvas(
             Modifier
                 .fillMaxWidth()
                 .height(ExpressiveChartDefaults.Height)
                 .semantics { contentDescription = "Bar chart. $description" }
                 .stepThrough(count, selected, { i ->
-                    "${labels[i]}: " + series.joinToString { "${it.label} ${formatValue(it.values.getOrElse(i) { Float.NaN })}" }
+                    "${labels[i]}: " + series.joinToString { "${it.label} ${valueFormatter(it.values.getOrElse(i) { Float.NaN })}" }
                 }) { selected = it }
                 .chartPointer(Triple(series, mode, categories)) { p, isTap ->
                     val r = plotRef.rect
@@ -85,7 +95,7 @@ public fun BarChart(
                     }
                 },
         ) {
-            val plot = drawFrame(measurer, scale, colors, textStyle, labels, slotted = true)
+            val plot = drawFrame(measurer, scale, colors, textStyle, labels, slotted = true, keepAll = true, format = valueFormatter)
             plotRef.rect = plot
             if (count == 0 || series.isEmpty()) {
                 drawEmpty(measurer, colors, textStyle)
@@ -125,7 +135,7 @@ public fun BarChart(
                     val end = if (!outer) 4.dp.toPx() else ((if (stacked) 10 else 6) + (if (stacked) 4 else 8) * pop).dp.toPx()
                     // Edges that face another segment are rounder than the edge on the zero line.
                     val base = if (stacked && segment.start != 0f) 4.dp.toPx() else 2.dp.toPx()
-                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, end, base)
+                    drawBar(rect, colors.seriesColor(s, barColor(s, i).takeOrElse { one.color }).copy(alpha = alpha), up, end, base)
                 }
             }
 

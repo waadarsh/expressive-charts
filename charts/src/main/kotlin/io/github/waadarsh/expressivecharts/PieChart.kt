@@ -3,6 +3,11 @@ package io.github.waadarsh.expressivecharts
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +44,9 @@ public data class PieEntry(val label: String, val value: Float, val color: Color
  * constant-width gaps. Tap a slice to lift it. Keep to six slices or fewer; fold the rest into "Other".
  *
  * @param holeFraction inner radius as a fraction of the outer radius, 0 to 0.9.
+ * @param valueFormatter text for the total in the middle of a donut.
+ * @param centerValue replaces the total while no slice is selected.
+ * @param centerLabel replaces "Total" while no slice is selected.
  */
 @Composable
 public fun PieChart(
@@ -46,6 +54,9 @@ public fun PieChart(
     modifier: Modifier = Modifier,
     holeFraction: Float = 0f,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    valueFormatter: (Float) -> String = ::formatValue,
+    centerValue: String? = null,
+    centerLabel: String? = null,
 ) {
     val reveal by rememberReveal(Unit)
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
@@ -106,16 +117,33 @@ public fun PieChart(
             }
             if (hole > 0.35f) {
                 val i = selected
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (i == null) formatValue(total) else "${percent(i)}%",
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                val valueStyle = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Column(
+                    // Keep the text inside the hole.
+                    Modifier.layout { measurable, constraints ->
+                        val side = minOf(constraints.maxWidth, constraints.maxHeight)
+                        val width = (2f * (side / 2f - 8.dp.toPx()) * hole * 0.82f).toInt().coerceAtLeast(0)
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = width))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    BasicText(
+                        text = if (i == null) centerValue ?: valueFormatter(total) else "${percent(i)}%",
+                        style = valueStyle,
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = valueStyle.fontSize, stepSize = 1.sp),
                     )
                     Text(
-                        text = if (i == null) "Total" else entries[i].label,
+                        text = if (i == null) centerLabel ?: "Total" else entries[i].label,
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.label,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                     )
                 }
             }
@@ -130,6 +158,9 @@ public fun DonutChart(
     modifier: Modifier = Modifier,
     holeFraction: Float = 0.64f,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    valueFormatter: (Float) -> String = ::formatValue,
+    centerValue: String? = null,
+    centerLabel: String? = null,
 ) {
-    PieChart(entries, modifier, holeFraction, colors)
+    PieChart(entries, modifier, holeFraction, colors, valueFormatter, centerValue, centerLabel)
 }

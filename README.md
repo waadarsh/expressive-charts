@@ -95,12 +95,12 @@ Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`Expres
 
 | Composable | Main parameters | Touch |
 |---|---|---|
-| `LineChart` | `series`, `xLabels`, `style` (`Straight`, `Smooth`), `showMarkers` | tap, drag |
-| `AreaChart` | `series`, `xLabels`, `stacked`, `style` | tap, drag |
-| `BarChart` | `series`, `categories`, `mode` (`Grouped`, `Stacked`) | tap, drag |
-| `PieChart` / `DonutChart` | `entries`, `holeFraction` | tap |
+| `LineChart` | `series`, `xLabels`, `style` (`Straight`, `Smooth`), `showMarkers`, `xValues`, `xFormatter`, `valueFormatter`, `showLatest` | tap, drag |
+| `AreaChart` | `series`, `xLabels`, `stacked`, `style`, `xValues`, `xFormatter`, `valueFormatter`, `showLatest` | tap, drag |
+| `BarChart` | `series`, `categories`, `mode` (`Grouped`, `Stacked`), `valueFormatter`, `barColor`, `showLatest` | tap, drag |
+| `PieChart` / `DonutChart` | `entries`, `holeFraction`, `valueFormatter`, `centerValue`, `centerLabel` | tap |
 | `RingChart` | `rings`, `wavy`, `animateWave` | |
-| `GaugeChart` | `value`, `range`, `label`, `valueLabel`, `wavy`, `animateWave` | |
+| `GaugeChart` | `value`, `range`, `label`, `valueLabel`, `unit`, `wavy`, `animateWave` | |
 | `ScatterChart` | `series` of `ScatterPoint(x, y, size?)` | tap |
 | `Histogram` | `values`, `binCount` (approximate; bins get round edges), `showMean` | tap, drag |
 | `Heatmap` | `values` (rows), `rowLabels`, `columnLabels` | tap, drag |
@@ -143,6 +143,28 @@ CandlestickChart(listOf(Candle("1", open = 100f, high = 108f, low = 96f, close =
 TimelineChart(listOf(TimelineSpan("Design", 9f, 11.5f)), formatTick = { "${it.toInt()}:00" })
 ```
 
+### Units, uneven times, colours and events
+
+```kotlin
+// Units on the axis, header and screen reader text
+BarChart(series, categories, valueFormatter = { "${it.roundToInt()} min" })
+
+// A colour per bar; Color.Unspecified keeps the series colour
+BarChart(series, categories, barColor = { _, i -> eventColors[i] })
+
+// Samples at uneven times
+LineChart(speed, xValues = listOf(0f, 1f, 3f, 9f), xFormatter = { "${it.roundToInt()} min" })
+
+// Events on a line: a series that is NaN except where something happened draws as isolated markers
+LineChart(listOf(ChartSeries("Speed", listOf(20f, 40f, 30f)), ChartSeries("Brake", listOf(Float.NaN, 40f, Float.NaN))))
+
+DonutChart(entries, centerValue = "15.6 min", centerLabel = "Moving")
+
+GaugeChart(value = 26f, range = 0f..50f, unit = "dB-Hz")
+```
+
+`xValues` is shared by every series in a chart and must be ascending.
+
 ## Colour and theming
 
 Chrome (grid, labels, tracks) comes from `MaterialTheme`. Series use the theme's `primary`, `tertiary` and `secondary` where those are easy to tell apart (including with simulated red-green colour blindness), and hues grown from `primary` otherwise. Every default series colour has at least 3:1 contrast against `surfaceContainer`. Marker shapes differ too.
@@ -165,7 +187,9 @@ Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveT
 - Line, area, bar, pie, donut, ring, gauge and radar charts, and sparklines, spring from old values to new ones; axes jump to their new range. Histogram, heatmap, scatter, box plot, candlestick and timeline replay their entrance. Selecting a mark mutes the others.
 - Overlapping area charts get hard to read past two series; use `stacked = true`.
 - These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
-- No zoom, pan or scrolling for long series. Crowded x labels are thinned.
+- With nothing selected, a single-series line or area chart headlines its latest value and a bar chart shows none. `showLatest` changes either.
+- Crowded category labels on bar and box plots wrap onto up to three lines, or slant when a word will not fit (long slanted ones are cut with an ellipsis). Other crowded x labels, and categories too thin even to slant, are thinned.
+- No zoom, pan, scrolling or horizontal bars.
 - `animateWave` redraws every frame, so it is off by default.
 - Screen readers get a summary per chart. Line, area, bar, histogram, candlestick, box plot, pie, donut, scatter and heatmap charts also offer "Next item" and "Previous item" actions. This has not been tested with TalkBack.
 

@@ -68,7 +68,7 @@ public fun BoxPlot(
                 }
             },
     ) {
-        val plot = drawFrame(measurer, scale, colors, textStyle, groups.map { it.label }, slotted = true)
+        val plot = drawFrame(measurer, scale, colors, textStyle, groups.map { it.label }, slotted = true, keepAll = true)
         plotRef.rect = plot
         if (groups.isEmpty()) return@Canvas
         val slot = plot.width / groups.size

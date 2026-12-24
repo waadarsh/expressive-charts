@@ -18,7 +18,9 @@ import io.github.waadarsh.expressivecharts.ChartSeries
 
 /**
  * Sits above the plot, so values never cover the data. One series gets a large headline value
- * (the latest until a point is selected); several get a legend that turns into a readout.
+ * for the selected point; several get a legend that turns into a readout.
+ *
+ * @param showLatest with nothing selected, headline the latest value instead of leaving it blank.
  */
 @Composable
 internal fun ChartHeader(
@@ -27,6 +29,8 @@ internal fun ChartHeader(
     labels: List<String>,
     selected: Int?,
     goal: String?,
+    showLatest: Boolean,
+    format: (Float) -> String,
 ) {
     if (series.size > 1) {
         Row(
@@ -35,7 +39,7 @@ internal fun ChartHeader(
         ) {
             val names = series.map { s ->
                 val v = selected?.let { s.values.getOrNull(it) }
-                if (v == null) s.label else "${s.label} ${formatValue(v)}"
+                if (v == null) s.label else "${s.label} ${format(v)}"
             }
             val title = selected?.let { labels.getOrNull(it) }
             ChartLegend(if (title == null) names else listOf("$title · ${names[0]}") + names.drop(1), colors, Modifier.weight(1f))
@@ -44,11 +48,12 @@ internal fun ChartHeader(
         return
     }
     val values = series.firstOrNull()?.values ?: return
-    val index = selected ?: values.indexOfLast { it.isFinite() }
-    val value = values.getOrNull(index) ?: return
+    val index = selected ?: if (showLatest) values.indexOfLast { it.isFinite() } else -1
+    val value = values.getOrNull(index)
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Blank when idle, but the same height, so selecting never moves the plot.
         Text(
-            formatValue(value),
+            value?.let(format) ?: " ",
             modifier = Modifier.alignByBaseline(),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurface,

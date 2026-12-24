@@ -8,6 +8,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,7 +91,8 @@ public fun RingChart(
 /**
  * A 270 degree gauge for one value in [range].
  *
- * @param valueLabel text in the middle; defaults to the number.
+ * @param valueLabel text in the middle; defaults to the number. It shrinks to stay inside the arc.
+ * @param unit small text under the number, such as "dB-Hz".
  */
 @Composable
 public fun GaugeChart(
@@ -98,6 +104,7 @@ public fun GaugeChart(
     wavy: Boolean = true,
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    unit: String = "",
 ) {
     val span = range.endInclusive - range.start
     val target = if (span > 0f) ((value - range.start) / span).clean() else 0f
@@ -108,20 +115,45 @@ public fun GaugeChart(
         modifier
             .fillMaxWidth()
             .height(ExpressiveChartDefaults.Height)
-            .semantics(mergeDescendants = true) { contentDescription = "Gauge. $label $valueLabel" },
+            .semantics(mergeDescendants = true) { contentDescription = "Gauge. $label $valueLabel $unit" },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height)) {
-            val stroke = 18.dp.toPx()
+            val stroke = gaugeStroke(size.minDimension)
             val radius = size.minDimension / 2f - stroke
             progressArc(radius, 135f, 270f, shown.clean() * reveal, stroke, if (wavy) stroke * 0.18f else 0f, phase, colors.seriesColor(0), colors.track)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(valueLabel, style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+        val valueStyle = MaterialTheme.typography.displayMedium.copy(
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Column(
+            // Keep the text inside the arc: no wider than most of the inner circle.
+            Modifier.layout { measurable, constraints ->
+                val side = minOf(constraints.maxWidth, constraints.maxHeight).toFloat()
+                val stroke = gaugeStroke(side)
+                val inner = 2f * (side / 2f - stroke * 1.5f - stroke * 0.18f)
+                val width = (inner * 0.88f).toInt().coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = width))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BasicText(
+                valueLabel,
+                style = valueStyle,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = valueStyle.fontSize, stepSize = 1.sp),
+            )
+            if (unit.isNotEmpty()) Text(unit, style = MaterialTheme.typography.titleMedium, color = colors.label)
             if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.label)
         }
     }
 }
+
+/** 18dp, thinner on a small gauge so the wave does not look lumpy. */
+private fun Density.gaugeStroke(side: Float): Float = minOf(18.dp.toPx(), side * 0.085f)
 
 private fun Float.clean(): Float = if (isFinite()) coerceIn(0f, 1f) else 0f
 

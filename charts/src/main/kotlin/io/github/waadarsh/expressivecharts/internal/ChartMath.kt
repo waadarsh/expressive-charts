@@ -19,9 +19,15 @@ internal fun niceScale(dataMin: Float, dataMax: Float, targetTicks: Int = 4): Ax
     var hi = if (dataMax.isFinite()) dataMax.toDouble() else 1.0
     if (lo > hi) lo = hi.also { hi = lo }
     if (hi - lo < 1e-9) {
-        val pad = if (abs(hi) < 1e-9) 1.0 else abs(hi) * 0.1
-        lo -= pad
-        hi += pad
+        if (abs(hi) < 1e-9) {
+            // All zeros: a zero baseline with room above, never a negative tick.
+            lo = 0.0
+            hi = 1.0
+        } else {
+            val pad = abs(hi) * 0.1
+            lo -= pad
+            hi += pad
+        }
     }
     val raw = (hi - lo) / targetTicks.coerceAtLeast(1)
     val magnitude = 10.0.pow(floor(log10(raw)))
@@ -35,13 +41,16 @@ internal fun niceScale(dataMin: Float, dataMax: Float, targetTicks: Int = 4): Ax
 }
 
 /**
- * Tangents for a monotone cubic (Fritsch-Carlson) through evenly spaced [ys].
- * The curve never overshoots the data, so a smoothed line cannot invent peaks.
+ * Slopes (dy/dx) for a monotone cubic (Fritsch-Carlson) through ([xs], [ys]), [xs] ascending and
+ * one apart unless given. The curve never overshoots the data, so smoothing cannot invent peaks.
  */
-internal fun monotoneTangents(ys: List<Float>): List<Float> {
+internal fun monotoneTangents(ys: List<Float>, xs: List<Float>? = null): List<Float> {
     val n = ys.size
     if (n < 2) return List(n) { 0f }
-    val d = List(n - 1) { ys[it + 1] - ys[it] }
+    val d = List(n - 1) {
+        val dx = if (xs == null) 1f else xs[it + 1] - xs[it]
+        if (dx > 0f) (ys[it + 1] - ys[it]) / dx else 0f
+    }
     val m = MutableList(n) { i ->
         when (i) {
             0 -> d.first()

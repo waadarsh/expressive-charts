@@ -27,6 +27,17 @@ class ChartMathTest {
         assertTrue(bad.max > bad.min)
     }
 
+    @Test fun scaleOfZerosStartsAtZero() {
+        val s = niceScale(0f, 0f)
+        assertEquals(0f, s.min, 0f)
+        assertTrue(s.max > 0f && s.ticks.none { it < 0f })
+    }
+
+    @Test fun tangentsUseUnevenSpacing() {
+        // A straight line keeps its slope however the points are spaced.
+        monotoneTangents(listOf(0f, 2f, 20f), listOf(0f, 1f, 10f)).forEach { assertEquals(2f, it, 0.001f) }
+    }
+
     @Test fun scaleSpansNegativeValues() {
         val s = niceScale(-30f, 70f)
         assertTrue(s.min <= -30f && s.max >= 70f && 0f in s.ticks)
