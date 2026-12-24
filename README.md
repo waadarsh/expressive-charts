@@ -193,6 +193,10 @@ Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveT
 - `animateWave` redraws every frame, so it is off by default.
 - Screen readers get a summary per chart. Line, area, bar, histogram, candlestick, box plot, pie, donut, scatter and heatmap charts also offer "Next item" and "Previous item" actions. This has not been tested with TalkBack.
 
+## Releasing
+
+Publishing a GitHub release tagged like `v0.2.0` runs [the release workflow](.github/workflows/release.yml), which tests, signs and publishes that version to Maven Central. It needs four repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and `SIGNING_KEY` and `SIGNING_PASSWORD` (an armored GPG private key and its passphrase). The `io.github.waadarsh` namespace must be verified in the Central Portal. A version published to Maven Central cannot be changed or removed.
+
 ## Build
 
 JDK 21, Android SDK with platform 37.1.

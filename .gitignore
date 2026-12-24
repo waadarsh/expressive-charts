@@ -6,3 +6,6 @@ local.properties
 .kotlin/
 *.keystore
 *.jks
+
+# Signing key backup and setup script. Never commit.
+/signing/
