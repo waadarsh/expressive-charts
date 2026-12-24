@@ -50,29 +50,16 @@ If you need scrolling, zooming or very large datasets, use a mature library such
 
 ## Install
 
-The library is not on Maven Central. Publish it to your local Maven repository:
-
-```sh
-./gradlew :charts:publishToMavenLocal
-```
-
-Then, in the app that uses it:
+The library is on Maven Central:
 
 ```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        mavenLocal()
-        google()
-        mavenCentral()
-    }
-}
-
 // app/build.gradle.kts
 dependencies {
     implementation("io.github.waadarsh:expressive-charts:0.1.0")
 }
 ```
+
+`mavenCentral()` is already in the repositories of a new Android project.
 
 The library is built with Compose BOM 2026.12.00, so the app needs `compileSdk` 37.1 or later.
 
