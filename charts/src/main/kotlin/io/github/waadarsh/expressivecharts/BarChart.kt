@@ -48,6 +48,8 @@ public fun BarChart(
     val plotRef = remember { PlotRef() }
     val emphasis by rememberEmphasis(selected)
 
+    val dim by rememberDim(selected != null)
+
     val count = maxOf(categories.size, series.maxOfOrNull { it.values.size } ?: 0)
     fun segmentsOf(rows: List<List<Float>>) = if (mode == BarMode.Stacked) {
         stack(rows)
@@ -87,7 +89,8 @@ public fun BarChart(
                 return@Canvas
             }
             val slot = plot.width / count
-            val gap = 2.dp.toPx()
+            // Between grouped bars, and between stacked segments.
+            val gap = (if (mode == BarMode.Stacked) 3 else 2).dp.toPx()
             val group = slot * 0.68f
             val perSlot = if (mode == BarMode.Grouped) series.size else 1
             val barWidth = ((group - gap * (perSlot - 1)) / perSlot).coerceIn(1f, 40.dp.toPx())
@@ -95,7 +98,7 @@ public fun BarChart(
 
             for (i in 0 until count) {
                 val left = plot.left + slot * i + (slot - used) / 2f
-                val alpha = if (selected == null || selected == i) 1f else 0.38f
+                val alpha = dimmedAlpha(selected == null || selected == i, dim)
                 val pop = if (selected == i) emphasis else 0f
                 val swell = 2.dp.toPx() * pop
                 series.forEachIndexed { s, one ->
@@ -115,7 +118,11 @@ public fun BarChart(
                     } else {
                         Rect(x - swell, a, x + barWidth + swell, if (outer) b else b - gap)
                     }
-                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, if (outer) (6 + 8 * pop).dp.toPx() else 2.dp.toPx(), 2.dp.toPx())
+                    val stacked = mode == BarMode.Stacked
+                    val end = if (!outer) 4.dp.toPx() else ((if (stacked) 10 else 6) + (if (stacked) 4 else 8) * pop).dp.toPx()
+                    // Edges that face another segment are rounder than the edge on the zero line.
+                    val base = if (stacked && segment.start != 0f) 4.dp.toPx() else 2.dp.toPx()
+                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, end, base)
                 }
             }
 

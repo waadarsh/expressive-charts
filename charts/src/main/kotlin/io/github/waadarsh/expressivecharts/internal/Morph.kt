@@ -24,7 +24,7 @@ private class Transition(initial: List<List<Float>>) {
 /** Returns [target], springing from whatever was on screen whenever it changes. */
 @Composable
 internal fun morphing(target: List<List<Float>>): List<List<Float>> {
-    val spec = slowSpatial()
+    val spec = defaultSpatial()
     val state = remember { Transition(target) }
     if (target != state.to) {
             // Capture what is visible now, so an interrupted animation continues without a jump.

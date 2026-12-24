@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +21,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 
-/** Histogram of [values] in [binCount] equal-width bins. Tap a bin to read its count. */
+/** Histogram of [values] in about [binCount] equal-width bins with round edges. Tap a bin to read its count. */
 @Composable
 public fun Histogram(
     values: List<Float>,
@@ -36,6 +37,8 @@ public fun Histogram(
     var selected by remember(bins) { mutableStateOf<Int?>(null) }
     val plotRef = remember { PlotRef() }
     val emphasis by rememberEmphasis(selected)
+    val dim by rememberDim(selected != null)
+    val haptics = LocalHapticFeedback.current
     val mean = remember(values) { values.filter { it.isFinite() }.let { if (it.isEmpty()) null else it.average().toFloat() } }
     val scale = niceScale(0f, bins.maxOfOrNull { it.count }?.toFloat() ?: 1f)
     val edges = if (bins.isEmpty()) emptyList() else bins.map { formatValue(it.from) } + formatValue(bins.last().to)
@@ -49,7 +52,9 @@ public fun Histogram(
             .chartPointer(bins) { p, isTap ->
                 val r = plotRef.rect
                 if (bins.isNotEmpty() && r.width > 0f) {
-                    selected = toggled(selected, ((p.x - r.left) / (r.width / bins.size)).toInt().coerceIn(0, bins.lastIndex), isTap)
+                    val next = toggled(selected, ((p.x - r.left) / (r.width / bins.size)).toInt().coerceIn(0, bins.lastIndex), isTap)
+                    haptics.tickOnChange(selected, next)
+                    selected = next
                 }
             },
     ) {
@@ -59,7 +64,7 @@ public fun Histogram(
         val slot = plot.width / bins.size
         bins.forEachIndexed { i, bin ->
             val left = plot.left + slot * i
-            val color = colors.seriesColor(0).copy(alpha = if (selected == null || selected == i) 1f else 0.38f)
+            val color = colors.seriesColor(0).copy(alpha = dimmedAlpha(selected == null || selected == i, dim))
             val pop = if (selected == i) emphasis else 0f
             val rect = Rect(left + 1.dp.toPx(), scale.y(bin.count * reveal, plot), left + slot - 1.dp.toPx(), plot.bottom)
             drawBar(rect, color, true, (6 + 8 * pop).dp.toPx(), 2.dp.toPx())

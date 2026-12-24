@@ -45,14 +45,16 @@ public object ExpressiveChartDefaults {
     public val Height: Dp = 220.dp
 
     /**
-     * The default. Chrome comes from the theme; series colours are grown from its primary colour,
-     * so they follow dynamic colour but stay easy to tell apart.
+     * The default. Chrome comes from the theme. Series use primary, tertiary and secondary where
+     * those are easy to tell apart, and hues grown from primary otherwise. Every series colour
+     * has at least 3:1 contrast against the surface container.
      */
     @Composable
     public fun colors(): ChartColors {
         val scheme = MaterialTheme.colorScheme
         val dark = scheme.surface.luminance() < 0.5f
-        return themeColors().copy(series = harmonizedSeries(scheme.primary, dark))
+        val series = seriesPalette(listOf(scheme.primary, scheme.tertiary, scheme.secondary), dark, scheme.surfaceContainer)
+        return themeColors().copy(series = series)
     }
 
     /** Series colours taken straight from the theme's roles. Some schemes make these look alike. */
@@ -92,7 +94,7 @@ public object ExpressiveChartDefaults {
     public fun markerShape(index: Int): RoundedPolygon {
         val shapes = listOf(
             MaterialShapes.Circle,
-            MaterialShapes.Cookie4Sided,
+            MaterialShapes.Triangle,
             MaterialShapes.Diamond,
             MaterialShapes.Clover4Leaf,
             MaterialShapes.Pentagon,

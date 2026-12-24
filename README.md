@@ -100,7 +100,7 @@ Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`Expres
 | `RingChart` | `rings`, `wavy`, `animateWave` | |
 | `GaugeChart` | `value`, `range`, `label`, `valueLabel`, `wavy`, `animateWave` | |
 | `ScatterChart` | `series` of `ScatterPoint(x, y, size?)` | tap |
-| `Histogram` | `values`, `binCount`, `showMean` | tap, drag |
+| `Histogram` | `values`, `binCount` (approximate; bins get round edges), `showMean` | tap, drag |
 | `Heatmap` | `values` (rows), `rowLabels`, `columnLabels` | tap, drag |
 | `RadarChart` | `series`, `axes` (three or more) | |
 | `BoxPlot` | `groups` of `BoxStats.from(samples)` | |
@@ -143,7 +143,7 @@ TimelineChart(listOf(TimelineSpan("Design", 9f, 11.5f)), formatTick = { "${it.to
 
 ## Colour and theming
 
-Chrome (grid, labels, tracks) comes from `MaterialTheme`. The six series colours are grown from the theme's primary colour: the first is primary itself, the others turn its hue and vary lightness, so they follow dynamic colour but stay distinct. For six sample theme colours, the first four passed simulated colour-blindness and normal-vision separation checks; some light-theme pairs are only just above the floor, which is why marker shapes differ too.
+Chrome (grid, labels, tracks) comes from `MaterialTheme`. Series use the theme's `primary`, `tertiary` and `secondary` where those are easy to tell apart (including with simulated red-green colour blindness), and hues grown from `primary` otherwise. Every default series colour has at least 3:1 contrast against `surfaceContainer`. Marker shapes differ too.
 
 ```kotlin
 ExpressiveChartDefaults.colors()          // default, described above
@@ -160,7 +160,7 @@ Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveT
 - `NaN` and infinite values are gaps in line charts and are ignored or treated as zero elsewhere.
 - Smooth lines use monotone interpolation, so they never overshoot the data. Waves are used only for progress (gauge, optional rings and metric tiles), never on data lines.
 - Stacked areas treat negative values as zero. Stacked bars grow negatives downward.
-- Line, area, bar charts and sparklines spring from old values to new ones; the axis jumps to its new range. A selected bar springs rounder and wider. Other charts replay their entrance.
+- Line, area, bar, pie, donut, ring, gauge and radar charts, and sparklines, spring from old values to new ones; axes jump to their new range. Histogram, heatmap, scatter, box plot, candlestick and timeline replay their entrance. Selecting a mark mutes the others.
 - Overlapping area charts get hard to read past two series; use `stacked = true`.
 - These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
 - No zoom, pan or scrolling for long series. Crowded x labels are thinned.

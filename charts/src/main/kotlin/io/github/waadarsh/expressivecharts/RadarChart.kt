@@ -37,13 +37,17 @@ public fun RadarChart(
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
-    val reveal by rememberReveal(series)
+    val reveal by rememberReveal(Unit)
+    val values = morphing(series.map { it.values })
     val scale = niceScale(0f, series.flatMap { it.values }.filter { it.isFinite() }.maxOrNull() ?: 1f)
     val description = series.joinToString(". ") { s ->
         "${s.label}: " + axes.indices.joinToString { "${axes[it]} ${formatValue(s.values.getOrElse(it) { 0f })}" }
     }
 
     Column(modifier) {
+        if (series.size > 1) {
+            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(bottom = 8.dp))
+        }
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -82,16 +86,13 @@ public fun RadarChart(
                 drawText(label, topLeft = Offset(x.coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f)), p.y - label.size.height / 2))
             }
             series.forEachIndexed { s, one ->
-                fun r(i: Int) = radius * scale.fraction((one.values.getOrNull(i)?.takeIf { it.isFinite() } ?: 0f).coerceAtLeast(0f)) * reveal
+                fun r(i: Int) = radius * scale.fraction((values[s].getOrNull(i)?.takeIf { it.isFinite() } ?: 0f).coerceAtLeast(0f)) * reveal
                 val color = colors.seriesColor(s, one.color)
                 val shape = polygon(::r)
-                drawPath(shape, color.copy(alpha = 0.18f))
-                drawPath(shape, color, style = Stroke(2.dp.toPx(), pathEffect = round))
+                drawPath(shape, color.copy(alpha = 0.12f))
+                drawPath(shape, color, style = Stroke(2.5.dp.toPx(), pathEffect = round))
                 for (i in 0 until n) drawMarker(s, at(i, r(i)), 8.dp.toPx(), color, colors.surface)
             }
-        }
-        if (series.size > 1) {
-            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(top = 8.dp))
         }
     }
 }

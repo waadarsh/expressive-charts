@@ -144,10 +144,10 @@ private fun LineAreaChart(
                                 drawPath(fill, colors.surface)
                                 drawPath(fill, color.copy(alpha = 0.55f))
                             } else {
-                                drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.4f), color.copy(alpha = 0.02f)), plot.top, plot.bottom))
+                                drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = if (series.size > 1) 0.14f else 0.4f), color.copy(alpha = 0f)), plot.top, plot.bottom))
                             }
                         }
-                        drawPath(line, color, style = Stroke(if (area) 2.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(line, color, style = Stroke(if (area) 2.5.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         if (points.size == 1) drawMarker(s, points[0], 10.dp.toPx(), color, colors.surface)
                     }
                     if (showMarkers && count <= 16) {

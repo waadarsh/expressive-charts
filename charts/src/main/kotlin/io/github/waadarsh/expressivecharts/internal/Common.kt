@@ -1,5 +1,7 @@
 package io.github.waadarsh.expressivecharts.internal
 
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -61,6 +63,11 @@ internal class PlotRef {
 /** Tapping the selected item clears it; dragging never does. */
 internal fun <T> toggled(current: T?, hit: T?, isTap: Boolean): T? = if (isTap && current == hit) null else hit
 
+/** A tick each time the selection moves to another item. */
+internal fun <T> HapticFeedback.tickOnChange(old: T?, new: T?) {
+    if (old != new) performHapticFeedback(HapticFeedbackType.SegmentTick)
+}
+
 /** A [polygon] (normalised to 0..1, as MaterialShapes are) scaled to [size] around [center]. */
 internal fun shapePath(polygon: RoundedPolygon, center: Offset, size: Float): Path {
     val path = polygon.toPath().asComposePath()
@@ -114,7 +121,7 @@ internal fun ChartLegend(labels: List<String>, colors: List<Color>, modifier: Mo
                     drawPath(shapePath(ExpressiveChartDefaults.markerShape(i), center, size.width), colors[i])
                 }
                 Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

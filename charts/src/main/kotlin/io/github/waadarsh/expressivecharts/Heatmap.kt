@@ -1,5 +1,15 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,8 +58,22 @@ public fun Heatmap(
         "${rowLabels.getOrElse(r) { "" }}: " + row.joinToString { formatValue(it) }
     }.joinToString(". ")
 
+    Column(modifier) {
+        if (finite.isNotEmpty()) {
+            Row(
+                Modifier.padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Low ${formatValue(min)}", style = textStyle, color = colors.label)
+                for (step in 0..4) {
+                    Box(Modifier.size(10.dp).background(lerp(colors.track, colors.seriesColor(0), step / 4f), RoundedCornerShape(3.dp)))
+                }
+                Text("High ${formatValue(max)}", style = textStyle, color = colors.label)
+            }
+        }
     Canvas(
-        modifier
+        Modifier
             .fillMaxWidth()
             .height(ExpressiveChartDefaults.Height)
             .semantics { contentDescription = "Heatmap, ${formatValue(min)} to ${formatValue(max)}. $description" }
@@ -94,5 +118,6 @@ public fun Heatmap(
             val text = "${rowLabels.getOrElse(r) { "" }} ${columnLabels.getOrElse(c) { "" }}\n${formatValue(values[r][c])}"
             drawTooltip(measurer, text, Offset(plot.left + w * (c + 0.5f), h * r), colors, textStyle)
         }
+    }
     }
 }

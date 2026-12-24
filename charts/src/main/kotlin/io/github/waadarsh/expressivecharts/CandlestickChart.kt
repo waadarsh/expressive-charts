@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,8 @@ public fun CandlestickChart(
     val reveal by rememberReveal(candles)
     var selected by remember(candles) { mutableStateOf<Int?>(null) }
     val plotRef = remember { PlotRef() }
+    val dim by rememberDim(selected != null)
+    val haptics = LocalHapticFeedback.current
     val valid = candles.filter { listOf(it.open, it.high, it.low, it.close).all(Float::isFinite) }
     val scale = niceScale(valid.minOfOrNull { it.low } ?: 0f, valid.maxOfOrNull { it.high } ?: 1f)
     val description = valid.joinToString(". ") {
@@ -55,7 +58,9 @@ public fun CandlestickChart(
             .chartPointer(candles) { p, isTap ->
                 val r = plotRef.rect
                 if (valid.isNotEmpty() && r.width > 0f) {
-                    selected = toggled(selected, ((p.x - r.left) / (r.width / valid.size)).toInt().coerceIn(0, valid.lastIndex), isTap)
+                    val next = toggled(selected, ((p.x - r.left) / (r.width / valid.size)).toInt().coerceIn(0, valid.lastIndex), isTap)
+                    haptics.tickOnChange(selected, next)
+                    selected = next
                 }
             },
     ) {
@@ -68,7 +73,7 @@ public fun CandlestickChart(
             val x = plot.left + slot * (i + 0.5f)
             val rising = c.close >= c.open
             val color = (if (rising) colors.positive else colors.negative)
-                .copy(alpha = if (selected == null || selected == i) 1f else 0.4f)
+                .copy(alpha = dimmedAlpha(selected == null || selected == i, dim))
             val mid = (c.open + c.close) / 2
             fun y(v: Float) = scale.y(mid + (v - mid) * reveal, plot)
             val top = y(maxOf(c.open, c.close))

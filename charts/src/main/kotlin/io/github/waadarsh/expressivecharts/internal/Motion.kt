@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts.internal
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -18,6 +19,20 @@ internal fun slowSpatial(): FiniteAnimationSpec<Float> = MaterialTheme.motionSch
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun fastSpatial(): FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastSpatialSpec()
+
+/** Data moving to new values, from the theme's motion scheme. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun defaultSpatial(): FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.defaultSpatialSpec()
+
+/** 0 to 1 while something is selected. An effects spring, so fading never overshoots. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun rememberDim(active: Boolean): State<Float> =
+    animateFloatAsState(if (active) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "dim")
+
+/** Opacity of a mark while [dim] runs towards muting the unselected ones. */
+internal fun dimmedAlpha(isSelected: Boolean, dim: Float): Float = if (isSelected) 1f else 1f - 0.65f * dim.coerceIn(0f, 1f)
 
 /** 0 to 1 entrance progress, restarting when [key] changes. */
 @Composable

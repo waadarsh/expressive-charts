@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -83,8 +84,11 @@ public fun MetricTile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
+            val surface = MaterialTheme.colorScheme.surface
+            // A near-black badge vanishes into a dark tile, so dark themes tint it instead.
+            val badge = if (surface.luminance() < 0.5f) color.copy(alpha = 0.45f) else surface
             Box(
-                Modifier.size(44.dp).background(MaterialTheme.colorScheme.surface, MaterialShapes.Cookie9Sided.toShape()),
+                Modifier.size(44.dp).background(badge, MaterialShapes.Cookie9Sided.toShape()),
                 contentAlignment = Alignment.Center,
             ) { icon() }
             Spacer(Modifier.width(12.dp))

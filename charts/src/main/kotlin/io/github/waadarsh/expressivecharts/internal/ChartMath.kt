@@ -103,16 +103,12 @@ internal fun pieSlices(values: List<Float>, startAngle: Float = -90f, total: Flo
 internal fun histogramBins(values: List<Float>, binCount: Int): List<HistogramBin> {
     val clean = values.filter { it.isFinite() }
     if (clean.isEmpty() || binCount < 1) return emptyList()
-    var lo = clean.min()
-    var hi = clean.max()
-    if (hi == lo) {
-        lo -= 0.5f
-        hi += 0.5f
-    }
-    val width = (hi - lo) / binCount
-    val counts = IntArray(binCount)
-    clean.forEach { counts[((it - lo) / width).toInt().coerceIn(0, binCount - 1)]++ }
-    return List(binCount) { HistogramBin(lo + it * width, lo + (it + 1) * width, counts[it]) }
+    // Round edges (30, 40, 50) read better than exact equal splits, so the count is approximate.
+    val edges = niceScale(clean.min(), clean.max(), binCount).ticks
+    val width = edges[1] - edges[0]
+    val counts = IntArray(edges.size - 1)
+    clean.forEach { counts[((it - edges[0]) / width + 1e-4f).toInt().coerceIn(0, counts.lastIndex)]++ }
+    return List(counts.size) { HistogramBin(edges[it], edges[it + 1], counts[it]) }
 }
 
 internal fun formatValue(v: Float): String {

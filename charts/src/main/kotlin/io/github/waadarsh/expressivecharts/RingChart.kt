@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -54,11 +55,17 @@ public fun RingChart(
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
 ) {
-    val reveal by rememberReveal(rings)
+    val reveal by rememberReveal(Unit)
+    val shown = morphing(listOf(rings.map { it.progress.clean() }))[0]
     val phase by rememberPhase(wavy && animateWave)
     val description = rings.joinToString { "${it.label} ${(it.progress.clean() * 100).roundToInt()} percent" }
 
     Column(modifier) {
+        ChartLegend(
+            rings.map { "${it.label} ${(it.progress.clean() * 100).roundToInt()}%" },
+            rings.mapIndexed { i, r -> colors.seriesColor(i, r.color) },
+            Modifier.padding(bottom = 8.dp),
+        )
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -69,15 +76,10 @@ public fun RingChart(
             val amplitude = if (wavy) stroke * 0.18f else 0f
             var radius = size.minDimension / 2f - stroke
             rings.forEachIndexed { i, ring ->
-                progressArc(radius, -90f, 360f, ring.progress.clean() * reveal, stroke, amplitude, phase, colors.seriesColor(i, ring.color), colors.track)
+                progressArc(radius, -90f, 360f, shown[i].clean() * reveal, stroke, amplitude, phase, colors.seriesColor(i, ring.color), colors.track)
                 radius -= stroke * 1.5f
             }
         }
-        ChartLegend(
-            rings.map { "${it.label} ${(it.progress.clean() * 100).roundToInt()}%" },
-            rings.mapIndexed { i, r -> colors.seriesColor(i, r.color) },
-            Modifier.padding(top = 8.dp),
-        )
     }
 }
 
@@ -99,7 +101,8 @@ public fun GaugeChart(
 ) {
     val span = range.endInclusive - range.start
     val target = if (span > 0f) ((value - range.start) / span).clean() else 0f
-    val reveal by rememberReveal(target)
+    val reveal by rememberReveal(Unit)
+    val shown by animateFloatAsState(target, defaultSpatial(), label = "value")
     val phase by rememberPhase(wavy && animateWave)
     Box(
         modifier
@@ -111,7 +114,7 @@ public fun GaugeChart(
         Canvas(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height)) {
             val stroke = 18.dp.toPx()
             val radius = size.minDimension / 2f - stroke
-            progressArc(radius, 135f, 270f, target * reveal, stroke, if (wavy) stroke * 0.18f else 0f, phase, colors.seriesColor(0), colors.track)
+            progressArc(radius, 135f, 270f, shown.clean() * reveal, stroke, if (wavy) stroke * 0.18f else 0f, phase, colors.seriesColor(0), colors.track)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(valueLabel, style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)

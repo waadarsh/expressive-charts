@@ -50,6 +50,9 @@ public fun ScatterChart(
     val description = series.joinToString { "${it.label}: ${it.points.size} points" }
 
     Column(modifier) {
+        if (series.size > 1) {
+            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(bottom = 8.dp))
+        }
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -79,9 +82,6 @@ public fun ScatterChart(
                 val pt = series[key.first].points[key.second]
                 drawTooltip(measurer, "${series[key.first].label}\n${formatValue(pt.x)}, ${formatValue(pt.y)}", at, colors, textStyle)
             }
-        }
-        if (series.size > 1) {
-            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(top = 8.dp))
         }
     }
 }

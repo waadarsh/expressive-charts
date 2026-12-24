@@ -1,5 +1,10 @@
 package io.github.waadarsh.expressivecharts.sample
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -33,11 +38,18 @@ private val traffic = listOf(
 private val share = listOf(PieEntry("Rent", 42f), PieEntry("Food", 25f), PieEntry("Travel", 18f), PieEntry("Other", 15f))
 private val samples = List(120) { 50f + 14f * kotlin.math.sin(it * 1.7f) + 9f * kotlin.math.sin(it * 0.31f) + (it % 7) }
 
+private fun icon(path: String) = ImageVector.Builder(defaultWidth = 20.dp, defaultHeight = 20.dp, viewportWidth = 24f, viewportHeight = 24f)
+    .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
+    .build()
+
+private val Bolt = icon("M13,2L4,14h6l-1,8 9,-12h-6z")
+private val Steps = icon("M4,3h6v10H4z M4,15h6v5H4z M14,7h6v10h-6z M14,19h6v3h-6z")
+
 val demos: List<Demo> = listOf(
     Demo("tiles", "Metric tiles") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTile("Steps", "2,045", progress = 0.25f) { Text("👟") }
-            MetricTile("Zone minutes", "16", progress = 0.72f, color = MaterialTheme.colorScheme.tertiary, indicator = MetricIndicator.Wave) { Text("⚡") }
+            MetricTile("Steps", "2,045", progress = 0.25f) { Icon(Steps, contentDescription = null) }
+            MetricTile("Zone minutes", "16", progress = 0.72f, color = MaterialTheme.colorScheme.tertiary, indicator = MetricIndicator.Wave) { Icon(Bolt, contentDescription = null) }
             Sparkline(listOf(61f, 64f, 60f, 67f, 72f, 69f, 75f))
         }
     },

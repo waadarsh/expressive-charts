@@ -46,16 +46,23 @@ public fun PieChart(
     holeFraction: Float = 0f,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
 ) {
-    val reveal by rememberReveal(entries)
+    val reveal by rememberReveal(Unit)
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
     val lift by animateFloatAsState(if (selected == null) 0f else 1f, fastSpatial(), label = "lift")
-    val slices = pieSlices(entries.map { it.value })
+    val dim by rememberDim(selected != null)
+    // Slices travel to new values instead of replaying the entrance.
+    val slices = pieSlices(morphing(listOf(entries.map { it.value }))[0])
     val total = entries.sumOf { if (it.value.isFinite() && it.value > 0f) it.value.toDouble() else 0.0 }.toFloat()
     fun percent(i: Int) = if (total > 0f) (slices[i].sweep / 3.6f).roundToInt() else 0
     val description = entries.indices.joinToString { "${entries[it].label} ${percent(it)} percent" }
     val hole = holeFraction.coerceIn(0f, 0.9f)
 
     Column(modifier) {
+        ChartLegend(
+            entries.mapIndexed { i, e -> "${e.label} ${percent(i)}%" },
+            entries.mapIndexed { i, e -> colors.seriesColor(i, e.color) },
+            Modifier.padding(bottom = 8.dp),
+        )
         Box(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height), contentAlignment = Alignment.Center) {
             Canvas(
                 Modifier
@@ -75,7 +82,8 @@ public fun PieChart(
             ) {
                 val grow = 8.dp.toPx()
                 val outer = size.minDimension / 2f - grow
-                val inner = outer * hole
+                // A pie keeps a small soft centre, so its slices do not pinch into a sharp point.
+                val inner = if (hole == 0f && slices.count { it.sweep > 0f } > 1) 8.dp.toPx() else outer * hole
                 slices.forEachIndexed { i, slice ->
                     if (slice.sweep <= 0f) return@forEachIndexed
                     val extra = if (selected == i) grow * lift else 0f
@@ -88,7 +96,7 @@ public fun PieChart(
                         gap = if (slices.count { it.sweep > 0f } > 1) 3.dp.toPx() else 0f,
                         corner = 10.dp.toPx(),
                     )
-                    drawPath(path, colors.seriesColor(i, entries[i].color))
+                    drawPath(path, colors.seriesColor(i, entries[i].color).copy(alpha = dimmedAlpha(selected == null || selected == i, dim)))
                 }
             }
             if (hole > 0.35f) {
@@ -107,11 +115,6 @@ public fun PieChart(
                 }
             }
         }
-        ChartLegend(
-            entries.mapIndexed { i, e -> "${e.label} ${percent(i)}%" },
-            entries.mapIndexed { i, e -> colors.seriesColor(i, e.color) },
-            Modifier.padding(top = 8.dp),
-        )
     }
 }
 

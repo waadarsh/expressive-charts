@@ -1,7 +1,7 @@
 package io.github.waadarsh.expressivecharts.internal
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.ChartSeries
 
@@ -29,31 +28,25 @@ internal fun ChartHeader(
     selected: Int?,
     goal: String?,
 ) {
-    if (!goal.isNullOrEmpty()) {
-        // In the header, the goal's name can never cover a mark.
-        Text(
-            "- - $goal",
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-            textAlign = TextAlign.End,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
     if (series.size > 1) {
-        Box(Modifier.padding(bottom = 8.dp).heightIn(min = 24.dp), contentAlignment = Alignment.CenterStart) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val names = series.map { s ->
                 val v = selected?.let { s.values.getOrNull(it) }
                 if (v == null) s.label else "${s.label} ${formatValue(v)}"
             }
             val title = selected?.let { labels.getOrNull(it) }
-            ChartLegend(if (title == null) names else listOf("$title · ${names[0]}") + names.drop(1), colors)
+            ChartLegend(if (title == null) names else listOf("$title · ${names[0]}") + names.drop(1), colors, Modifier.weight(1f))
+            GoalKey(goal)
         }
         return
     }
     val values = series.firstOrNull()?.values ?: return
     val index = selected ?: values.indexOfLast { it.isFinite() }
     val value = values.getOrNull(index) ?: return
-    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             formatValue(value),
             modifier = Modifier.alignByBaseline(),
@@ -68,5 +61,21 @@ internal fun ChartHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (!goal.isNullOrEmpty()) {
+            Spacer(Modifier.weight(1f))
+            GoalKey(goal, Modifier.alignByBaseline())
+        }
     }
+}
+
+/** Names the dashed line. In the header it can never cover a mark. */
+@Composable
+private fun GoalKey(goal: String?, modifier: Modifier = Modifier) {
+    if (goal.isNullOrEmpty()) return
+    Text(
+        "- - $goal",
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
