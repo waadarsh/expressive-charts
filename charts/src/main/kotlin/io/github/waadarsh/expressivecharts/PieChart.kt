@@ -1,0 +1,122 @@
+package io.github.waadarsh.expressivecharts
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.github.waadarsh.expressivecharts.internal.*
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+/** One share of a pie or donut. */
+@Immutable
+public data class PieEntry(val label: String, val value: Float, val color: Color = Color.Unspecified)
+
+/**
+ * Pie chart, or a donut when [holeFraction] is above zero. Slices have rounded corners and
+ * constant-width gaps. Tap a slice to lift it. Keep to six slices or fewer; fold the rest into "Other".
+ *
+ * @param holeFraction inner radius as a fraction of the outer radius, 0 to 0.9.
+ */
+@Composable
+public fun PieChart(
+    entries: List<PieEntry>,
+    modifier: Modifier = Modifier,
+    holeFraction: Float = 0f,
+    colors: ChartColors = ExpressiveChartDefaults.colors(),
+) {
+    val reveal by rememberReveal(entries)
+    var selected by remember(entries) { mutableStateOf<Int?>(null) }
+    val lift by animateFloatAsState(if (selected == null) 0f else 1f, spring(0.5f, 400f), label = "lift")
+    val slices = pieSlices(entries.map { it.value })
+    val total = entries.sumOf { if (it.value.isFinite() && it.value > 0f) it.value.toDouble() else 0.0 }.toFloat()
+    fun percent(i: Int) = if (total > 0f) (slices[i].sweep / 3.6f).roundToInt() else 0
+    val description = entries.indices.joinToString { "${entries[it].label} ${percent(it)} percent" }
+    val hole = holeFraction.coerceIn(0f, 0.9f)
+
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height), contentAlignment = Alignment.Center) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(ExpressiveChartDefaults.Height)
+                    .semantics { contentDescription = "Pie chart. $description" }
+                    .chartPointer(entries to hole) { p, isTap ->
+                        if (!isTap) return@chartPointer
+                        val outer = minOf(size.width, size.height) / 2f
+                        val dx = p.x - size.width / 2f
+                        val dy = p.y - size.height / 2f
+                        val distance = hypot(dx, dy)
+                        val angle = (Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f + 360f) % 360f
+                        val hit = slices.indexOfFirst { angle >= it.start + 90f && angle < it.start + 90f + it.sweep }
+                        selected = if (distance > outer || distance < outer * hole * 0.8f || hit < 0) null else toggled(selected, hit, true)
+                    },
+            ) {
+                val grow = 8.dp.toPx()
+                val outer = size.minDimension / 2f - grow
+                val inner = outer * hole
+                slices.forEachIndexed { i, slice ->
+                    if (slice.sweep <= 0f) return@forEachIndexed
+                    val extra = if (selected == i) grow * lift else 0f
+                    val path = sectorPath(
+                        center = center,
+                        outer = (outer + extra) * (0.6f + 0.4f * reveal),
+                        inner = inner * (0.6f + 0.4f * reveal),
+                        start = -90f + (slice.start + 90f) * reveal,
+                        sweep = slice.sweep * reveal,
+                        gap = if (slices.count { it.sweep > 0f } > 1) 3.dp.toPx() else 0f,
+                        corner = 10.dp.toPx(),
+                    )
+                    drawPath(path, colors.seriesColor(i, entries[i].color))
+                }
+            }
+            if (hole > 0.35f) {
+                val i = selected
+                Text(
+                    text = if (i == null) formatValue(total) else "${entries[i].label}\n${percent(i)}%",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        ChartLegend(
+            entries.mapIndexed { i, e -> "${e.label} ${percent(i)}%" },
+            entries.mapIndexed { i, e -> colors.seriesColor(i, e.color) },
+            Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+/** [PieChart] with a hole, showing the total (or the tapped slice) in the middle. */
+@Composable
+public fun DonutChart(
+    entries: List<PieEntry>,
+    modifier: Modifier = Modifier,
+    holeFraction: Float = 0.64f,
+    colors: ChartColors = ExpressiveChartDefaults.colors(),
+) {
+    PieChart(entries, modifier, holeFraction, colors)
+}

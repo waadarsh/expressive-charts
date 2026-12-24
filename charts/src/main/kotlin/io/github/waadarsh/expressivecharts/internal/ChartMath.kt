@@ -1,0 +1,132 @@
+package io.github.waadarsh.expressivecharts.internal
+
+import io.github.waadarsh.expressivecharts.HistogramBin
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sqrt
+
+/** An axis range with evenly spaced, human-friendly ticks. */
+internal data class AxisScale(val min: Float, val max: Float, val ticks: List<Float>) {
+    fun fraction(value: Float): Float = (value - min) / (max - min)
+}
+
+/** Picks 1/2/5 x 10^n tick steps that cover [dataMin]..[dataMax]. */
+internal fun niceScale(dataMin: Float, dataMax: Float, targetTicks: Int = 4): AxisScale {
+    var lo = if (dataMin.isFinite()) dataMin.toDouble() else 0.0
+    var hi = if (dataMax.isFinite()) dataMax.toDouble() else 1.0
+    if (lo > hi) lo = hi.also { hi = lo }
+    if (hi - lo < 1e-9) {
+        val pad = if (abs(hi) < 1e-9) 1.0 else abs(hi) * 0.1
+        lo -= pad
+        hi += pad
+    }
+    val raw = (hi - lo) / targetTicks.coerceAtLeast(1)
+    val magnitude = 10.0.pow(floor(log10(raw)))
+    val step = magnitude * when (val n = raw / magnitude) {
+        else -> if (n <= 1.0) 1.0 else if (n <= 2.0) 2.0 else if (n <= 5.0) 5.0 else 10.0
+    }
+    val first = floor(lo / step + 1e-6)
+    val last = ceil(hi / step - 1e-6)
+    val ticks = (0..(last - first).toInt()).map { ((first + it) * step).toFloat() }
+    return AxisScale(ticks.first(), ticks.last(), ticks)
+}
+
+/**
+ * Tangents for a monotone cubic (Fritsch-Carlson) through evenly spaced [ys].
+ * The curve never overshoots the data, so a smoothed line cannot invent peaks.
+ */
+internal fun monotoneTangents(ys: List<Float>): List<Float> {
+    val n = ys.size
+    if (n < 2) return List(n) { 0f }
+    val d = List(n - 1) { ys[it + 1] - ys[it] }
+    val m = MutableList(n) { i ->
+        when (i) {
+            0 -> d.first()
+            n - 1 -> d.last()
+            else -> if (d[i - 1] * d[i] <= 0f) 0f else (d[i - 1] + d[i]) / 2f
+        }
+    }
+    for (i in 0 until n - 1) {
+        if (d[i] == 0f) {
+            m[i] = 0f
+            m[i + 1] = 0f
+            continue
+        }
+        val a = m[i] / d[i]
+        val b = m[i + 1] / d[i]
+        val s = a * a + b * b
+        if (s > 9f) {
+            val t = 3f / sqrt(s)
+            m[i] = t * a * d[i]
+            m[i + 1] = t * b * d[i]
+        }
+    }
+    return m
+}
+
+/** Bottom and top of one stacked segment, in data units. */
+internal data class Segment(val start: Float, val end: Float)
+
+/** Stacks series per category; positives grow up from zero, negatives down. */
+internal fun stack(series: List<List<Float>>): List<List<Segment>> {
+    val categories = series.maxOfOrNull { it.size } ?: 0
+    val up = FloatArray(categories)
+    val down = FloatArray(categories)
+    return series.map { values ->
+        List(categories) { i ->
+            val v = values.getOrNull(i)?.takeIf { it.isFinite() } ?: 0f
+            val base = if (v >= 0f) up else down
+            val start = base[i]
+            base[i] = start + v
+            Segment(start, start + v)
+        }
+    }
+}
+
+/** A slice of a circle, in degrees. */
+internal data class Slice(val start: Float, val sweep: Float)
+
+/** Splits [total] degrees proportionally. Negative and non-finite values count as zero. */
+internal fun pieSlices(values: List<Float>, startAngle: Float = -90f, total: Float = 360f): List<Slice> {
+    val clean = values.map { if (it.isFinite() && it > 0f) it else 0f }
+    val sum = clean.sum()
+    var angle = startAngle
+    return clean.map { v ->
+        val sweep = if (sum > 0f) v / sum * total else 0f
+        Slice(angle, sweep).also { angle += sweep }
+    }
+}
+
+internal fun histogramBins(values: List<Float>, binCount: Int): List<HistogramBin> {
+    val clean = values.filter { it.isFinite() }
+    if (clean.isEmpty() || binCount < 1) return emptyList()
+    var lo = clean.min()
+    var hi = clean.max()
+    if (hi == lo) {
+        lo -= 0.5f
+        hi += 0.5f
+    }
+    val width = (hi - lo) / binCount
+    val counts = IntArray(binCount)
+    clean.forEach { counts[((it - lo) / width).toInt().coerceIn(0, binCount - 1)]++ }
+    return List(binCount) { HistogramBin(lo + it * width, lo + (it + 1) * width, counts[it]) }
+}
+
+internal fun formatValue(v: Float): String {
+    if (!v.isFinite()) return "–"
+    val a = abs(v)
+    fun trim(x: Float, digits: Int) =
+        String.format(java.util.Locale.getDefault(), "%.${digits}f", x)
+            .let { s -> if (s.any { it == '.' || it == ',' }) s.trimEnd('0').trimEnd('.', ',') else s }
+    return when {
+        a >= 1_000_000_000f -> trim(v / 1_000_000_000f, 1) + "B"
+        a >= 1_000_000f -> trim(v / 1_000_000f, 1) + "M"
+        a >= 10_000f -> trim(v / 1_000f, 1) + "k"
+        a >= 100f -> trim(v, 0)
+        a >= 1f -> trim(v, 1)
+        else -> trim(v, 2)
+    }
+}

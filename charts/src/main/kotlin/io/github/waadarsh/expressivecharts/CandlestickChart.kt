@@ -1,0 +1,88 @@
+package io.github.waadarsh.expressivecharts
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import io.github.waadarsh.expressivecharts.internal.*
+
+/** Prices for one period. */
+@Immutable
+public data class Candle(val label: String, val open: Float, val high: Float, val low: Float, val close: Float)
+
+/**
+ * Candlestick chart. Rising periods are outlined and falling ones filled, so direction
+ * does not depend on colour. Tap a candle to read it.
+ */
+@Composable
+public fun CandlestickChart(
+    candles: List<Candle>,
+    modifier: Modifier = Modifier,
+    colors: ChartColors = ExpressiveChartDefaults.colors(),
+) {
+    val measurer = rememberTextMeasurer()
+    val textStyle = MaterialTheme.typography.labelSmall
+    val reveal by rememberReveal(candles)
+    var selected by remember(candles) { mutableStateOf<Int?>(null) }
+    val plotRef = remember { PlotRef() }
+    val valid = candles.filter { listOf(it.open, it.high, it.low, it.close).all(Float::isFinite) }
+    val scale = niceScale(valid.minOfOrNull { it.low } ?: 0f, valid.maxOfOrNull { it.high } ?: 1f)
+    val description = valid.joinToString(". ") {
+        "${it.label}: open ${formatValue(it.open)}, close ${formatValue(it.close)}"
+    }
+
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(ExpressiveChartDefaults.Height)
+            .semantics { contentDescription = "Candlestick chart. $description" }
+            .chartPointer(candles) { p, isTap ->
+                val r = plotRef.rect
+                if (valid.isNotEmpty() && r.width > 0f) {
+                    selected = toggled(selected, ((p.x - r.left) / (r.width / valid.size)).toInt().coerceIn(0, valid.lastIndex), isTap)
+                }
+            },
+    ) {
+        val plot = drawFrame(measurer, scale, colors, textStyle, valid.map { it.label }, slotted = true)
+        plotRef.rect = plot
+        if (valid.isEmpty()) return@Canvas
+        val slot = plot.width / valid.size
+        val width = minOf(slot * 0.6f, 20.dp.toPx())
+        valid.forEachIndexed { i, c ->
+            val x = plot.left + slot * (i + 0.5f)
+            val rising = c.close >= c.open
+            val color = (if (rising) colors.positive else colors.negative)
+                .copy(alpha = if (selected == null || selected == i) 1f else 0.4f)
+            val mid = (c.open + c.close) / 2
+            fun y(v: Float) = scale.y(mid + (v - mid) * reveal, plot)
+            val top = y(maxOf(c.open, c.close))
+            val bottom = y(minOf(c.open, c.close)).coerceAtLeast(top + 2.dp.toPx())
+            drawLine(color, Offset(x, y(c.high)), Offset(x, top), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(color, Offset(x, bottom), Offset(x, y(c.low)), 2.dp.toPx(), StrokeCap.Round)
+            val radius = CornerRadius(minOf(width / 3, (bottom - top) / 2))
+            val style = if (rising) Stroke(2.dp.toPx()) else androidx.compose.ui.graphics.drawscope.Fill
+            drawRoundRect(color, Offset(x - width / 2, top), Size(width, bottom - top), radius, style)
+        }
+        selected?.takeIf { it < valid.size }?.let { i ->
+            val c = valid[i]
+            val text = "${c.label}\nO ${formatValue(c.open)}  H ${formatValue(c.high)}\nL ${formatValue(c.low)}  C ${formatValue(c.close)}"
+            drawTooltip(measurer, text, Offset(plot.left + slot * (i + 0.5f), scale.y(c.high, plot)), colors, textStyle)
+        }
+    }
+}

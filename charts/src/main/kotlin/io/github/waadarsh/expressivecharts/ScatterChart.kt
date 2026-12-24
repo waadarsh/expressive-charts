@@ -1,0 +1,82 @@
+package io.github.waadarsh.expressivecharts
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import io.github.waadarsh.expressivecharts.internal.*
+import kotlin.math.hypot
+
+@Immutable
+public data class ScatterPoint(val x: Float, val y: Float)
+
+@Immutable
+public data class ScatterSeries(val label: String, val points: List<ScatterPoint>, val color: Color = Color.Unspecified)
+
+/** Scatter plot. Each series has its own marker shape. Tap near a point to read it. */
+@Composable
+public fun ScatterChart(
+    series: List<ScatterSeries>,
+    modifier: Modifier = Modifier,
+    colors: ChartColors = ExpressiveChartDefaults.colors(),
+) {
+    val measurer = rememberTextMeasurer()
+    val textStyle = MaterialTheme.typography.labelSmall
+    val reveal by rememberReveal(series)
+    var selected by remember(series) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val hits = remember(series) { mutableMapOf<Pair<Int, Int>, Offset>() }
+
+    val all = series.flatMap { it.points }.filter { it.x.isFinite() && it.y.isFinite() }
+    val xs = niceScale(all.minOfOrNull { it.x } ?: 0f, all.maxOfOrNull { it.x } ?: 1f)
+    val ys = niceScale(all.minOfOrNull { it.y } ?: 0f, all.maxOfOrNull { it.y } ?: 1f)
+    val description = series.joinToString { "${it.label}: ${it.points.size} points" }
+
+    Column(modifier) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(ExpressiveChartDefaults.Height)
+                .semantics { contentDescription = "Scatter plot. $description" }
+                .chartPointer(series) { p, isTap ->
+                    val near = hits.entries.minByOrNull { hypot(it.value.x - p.x, it.value.y - p.y) }
+                        ?.takeIf { hypot(it.value.x - p.x, it.value.y - p.y) < 32.dp.toPx() }
+                    selected = toggled(selected, near?.key, isTap)
+                },
+        ) {
+            val plot = drawFrame(measurer, ys, colors, textStyle, xs.ticks.map { formatValue(it) }, slotted = false)
+            hits.clear()
+            series.forEachIndexed { s, one ->
+                one.points.forEachIndexed { i, pt ->
+                    if (!pt.x.isFinite() || !pt.y.isFinite()) return@forEachIndexed
+                    val at = Offset(plot.left + xs.fraction(pt.x) * plot.width, ys.y(pt.y, plot))
+                    hits[s to i] = at
+                    val grow = if (selected == s to i) 1.8f else 1f
+                    drawMarker(s, at, 10.dp.toPx() * grow * reveal.coerceAtLeast(0f), colors.seriesColor(s, one.color), colors.surface)
+                }
+            }
+            selected?.let { key ->
+                val at = hits[key] ?: return@let
+                val pt = series[key.first].points[key.second]
+                drawTooltip(measurer, "${series[key.first].label}\n${formatValue(pt.x)}, ${formatValue(pt.y)}", at, colors, textStyle)
+            }
+        }
+        if (series.size > 1) {
+            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(top = 8.dp))
+        }
+    }
+}

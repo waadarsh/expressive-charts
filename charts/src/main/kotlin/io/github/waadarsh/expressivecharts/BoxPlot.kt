@@ -1,0 +1,66 @@
+package io.github.waadarsh.expressivecharts
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import io.github.waadarsh.expressivecharts.internal.*
+
+/** A labelled distribution. Build [stats] with [BoxStats.from]. */
+@Immutable
+public data class BoxGroup(val label: String, val stats: BoxStats)
+
+/** Box-and-whisker plot. */
+@Composable
+public fun BoxPlot(
+    groups: List<BoxGroup>,
+    modifier: Modifier = Modifier,
+    colors: ChartColors = ExpressiveChartDefaults.colors(),
+) {
+    val measurer = rememberTextMeasurer()
+    val textStyle = MaterialTheme.typography.labelSmall
+    val reveal by rememberReveal(groups)
+    val all = groups.flatMap { listOf(it.stats.whiskerLow, it.stats.whiskerHigh) + it.stats.outliers }
+    val scale = niceScale(all.minOrNull() ?: 0f, all.maxOrNull() ?: 1f)
+    val description = groups.joinToString(". ") {
+        "${it.label}: median ${formatValue(it.stats.median)}, quartiles ${formatValue(it.stats.q1)} to ${formatValue(it.stats.q3)}"
+    }
+
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(ExpressiveChartDefaults.Height)
+            .semantics { contentDescription = "Box plot. $description" },
+    ) {
+        val plot = drawFrame(measurer, scale, colors, textStyle, groups.map { it.label }, slotted = true)
+        if (groups.isEmpty()) return@Canvas
+        val slot = plot.width / groups.size
+        val width = minOf(slot * 0.5f, 44.dp.toPx())
+        val color = colors.seriesColor(0)
+        groups.forEachIndexed { i, group ->
+            val s = group.stats
+            val x = plot.left + slot * (i + 0.5f)
+            // Everything unfolds from the median.
+            fun y(v: Float) = scale.y(s.median + (v - s.median) * reveal, plot)
+            drawLine(color, Offset(x, y(s.whiskerLow)), Offset(x, y(s.whiskerHigh)), 2.dp.toPx(), StrokeCap.Round)
+            listOf(s.whiskerLow, s.whiskerHigh).forEach {
+                drawLine(color, Offset(x - width / 4, y(it)), Offset(x + width / 4, y(it)), 2.dp.toPx(), StrokeCap.Round)
+            }
+            drawRoundRect(color, Offset(x - width / 2, y(s.q3)), Size(width, (y(s.q1) - y(s.q3)).coerceAtLeast(0f)), CornerRadius(12.dp.toPx()))
+            drawLine(colors.surface, Offset(x - width / 2, y(s.median)), Offset(x + width / 2, y(s.median)), 3.dp.toPx())
+            s.outliers.forEach { drawMarker(1, Offset(x, scale.y(it, plot)), 8.dp.toPx() * reveal.coerceAtLeast(0f), colors.seriesColor(1), colors.surface) }
+        }
+    }
+}
