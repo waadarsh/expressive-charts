@@ -53,7 +53,7 @@ public object ExpressiveChartDefaults {
             grid = c.outlineVariant,
             label = c.onSurfaceVariant,
             surface = c.surfaceContainerLow,
-            track = c.surfaceContainerHighest,
+            track = c.secondaryContainer,
             tooltip = c.inverseSurface,
             onTooltip = c.inverseOnSurface,
             positive = c.primary,

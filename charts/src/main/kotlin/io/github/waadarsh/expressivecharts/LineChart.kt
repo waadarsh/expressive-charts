@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -53,8 +55,9 @@ public fun LineChart(
     style: LineStyle = LineStyle.Smooth,
     showMarkers: Boolean = true,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    goal: Goal? = null,
 ) {
-    LineAreaChart(series, modifier, xLabels, style, showMarkers, colors, area = false, stacked = false)
+    LineAreaChart(series, modifier, xLabels, style, showMarkers, colors, area = false, stacked = false, goal = goal)
 }
 
 /**
@@ -68,8 +71,9 @@ public fun AreaChart(
     stacked: Boolean = false,
     style: LineStyle = LineStyle.Smooth,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    goal: Goal? = null,
 ) {
-    LineAreaChart(series, modifier, xLabels, style, false, colors, area = true, stacked = stacked)
+    LineAreaChart(series, modifier, xLabels, style, false, colors, area = true, stacked = stacked, goal = goal)
 }
 
 @Composable
@@ -82,17 +86,20 @@ private fun LineAreaChart(
     colors: ChartColors,
     area: Boolean,
     stacked: Boolean,
+    goal: Goal?,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
-    val reveal by rememberReveal(series)
+    val reveal by rememberReveal(Unit)
     var selected by remember(series) { mutableStateOf<Int?>(null) }
+    val haptics = LocalHapticFeedback.current
     val plotRef = remember { PlotRef() }
 
     val count = series.maxOfOrNull { it.values.size } ?: 0
     val segments = if (stacked) stack(series.map { s -> s.values.map { it.coerceAtLeast(0f) } }) else null
-    val tops: List<List<Float>> = segments?.map { row -> row.map { it.end } } ?: series.map { it.values }
-    val all = tops.flatten().filter { it.isFinite() }
+    val targets: List<List<Float>> = segments?.map { row -> row.map { it.end } } ?: series.map { it.values }
+    val tops = morphing(targets)
+    val all = (targets.flatten() + listOfNotNull(goal?.value)).filter { it.isFinite() }
     val min = all.minOrNull() ?: 0f
     val scale = niceScale(if (area) minOf(0f, min) else min, all.maxOrNull() ?: 1f)
     val description = series.joinToString(". ") { s ->
@@ -100,6 +107,7 @@ private fun LineAreaChart(
     }
 
     Column(modifier) {
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, selected?.let { xLabels.getOrNull(it) }, selected)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -108,13 +116,18 @@ private fun LineAreaChart(
                 .chartPointer(series to stacked) { p, isTap ->
                     val r = plotRef.rect
                     if (count > 0 && r.width > 0f) {
-                        selected = toggled(selected, ((p.x - r.left) / r.width * (count - 1)).toIndex(count), isTap)
+                        val next = toggled(selected, ((p.x - r.left) / r.width * (count - 1)).toIndex(count), isTap)
+                        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        selected = next
                     }
                 },
         ) {
             val plot = drawFrame(measurer, scale, colors, textStyle, xLabels, slotted = false)
             plotRef.rect = plot
-            if (count == 0) return@Canvas
+            if (count == 0 || all.isEmpty()) {
+                drawEmpty(measurer, colors, textStyle)
+                return@Canvas
+            }
             fun x(i: Int) = if (count == 1) plot.center.x else plot.left + plot.width * i / (count - 1)
 
             // Later stacked layers are drawn first so lower ones sit on top of them.
@@ -152,22 +165,16 @@ private fun LineAreaChart(
                 }
             }
 
+            goal?.let { drawGoal(measurer, it, scale, plot, colors, textStyle) }
+
             selected?.let { i ->
                 drawLine(colors.label, Offset(x(i), plot.top), Offset(x(i), plot.bottom), 1.dp.toPx())
-                var highest = plot.bottom
                 series.indices.forEach { s ->
                     val v = tops[s].getOrNull(i)?.takeIf { it.isFinite() } ?: return@forEach
                     val y = scale.y(v, plot)
-                    highest = minOf(highest, y)
                     drawMarker(s, Offset(x(i), y), 16.dp.toPx(), colors.seriesColor(s, series[s].color), colors.surface)
                 }
-                val rows = series.mapNotNull { s -> s.values.getOrNull(i)?.let { "${s.label}  ${formatValue(it)}" } }
-                val title = xLabels.getOrNull(i)
-                drawTooltip(measurer, (listOfNotNull(title) + rows).joinToString("\n"), Offset(x(i), highest), colors, textStyle)
             }
-        }
-        if (series.size > 1) {
-            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(top = 8.dp))
         }
     }
 }

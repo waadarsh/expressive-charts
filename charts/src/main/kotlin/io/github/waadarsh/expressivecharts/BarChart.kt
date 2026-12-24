@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -36,20 +38,24 @@ public fun BarChart(
     modifier: Modifier = Modifier,
     mode: BarMode = BarMode.Grouped,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    goal: Goal? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
-    val reveal by rememberReveal(series to mode)
+    val reveal by rememberReveal(mode)
     var selected by remember(series, mode) { mutableStateOf<Int?>(null) }
+    val haptics = LocalHapticFeedback.current
     val plotRef = remember { PlotRef() }
 
     val count = maxOf(categories.size, series.maxOfOrNull { it.values.size } ?: 0)
-    val segments = if (mode == BarMode.Stacked) {
-        stack(series.map { it.values })
+    fun segmentsOf(rows: List<List<Float>>) = if (mode == BarMode.Stacked) {
+        stack(rows)
     } else {
-        series.map { s -> List(count) { Segment(0f, s.values.getOrNull(it)?.takeIf { v -> v.isFinite() } ?: 0f) } }
+        rows.map { row -> List(count) { Segment(0f, row.getOrNull(it)?.takeIf { v -> v.isFinite() } ?: 0f) } }
     }
-    val ends = segments.flatten().map { it.end }
+    val values = series.map { it.values }
+    val segments = segmentsOf(morphing(values))
+    val ends = segmentsOf(values).flatten().map { it.end } + listOfNotNull(goal?.value?.takeIf { it.isFinite() })
     val scale = niceScale(minOf(0f, ends.minOrNull() ?: 0f), maxOf(0f, ends.maxOrNull() ?: 1f))
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
     val description = series.joinToString(". ") { s ->
@@ -57,6 +63,7 @@ public fun BarChart(
     }
 
     Column(modifier) {
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, selected?.let { labels.getOrNull(it) }, selected)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -66,13 +73,18 @@ public fun BarChart(
                     val r = plotRef.rect
                     if (count > 0 && r.width > 0f) {
                         val hit = ((p.x - r.left) / (r.width / count)).toInt().coerceIn(0, count - 1)
-                        selected = toggled(selected, hit, isTap)
+                        val next = toggled(selected, hit, isTap)
+                        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        selected = next
                     }
                 },
         ) {
             val plot = drawFrame(measurer, scale, colors, textStyle, labels, slotted = true)
             plotRef.rect = plot
-            if (count == 0 || series.isEmpty()) return@Canvas
+            if (count == 0 || series.isEmpty()) {
+                drawEmpty(measurer, colors, textStyle)
+                return@Canvas
+            }
             val slot = plot.width / count
             val gap = 2.dp.toPx()
             val group = slot * 0.68f
@@ -100,18 +112,11 @@ public fun BarChart(
                     } else {
                         Rect(x, a, x + barWidth, if (outer) b else b - gap)
                     }
-                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, if (outer) 12.dp.toPx() else 4.dp.toPx(), 4.dp.toPx())
+                    drawBar(rect, colors.seriesColor(s, one.color).copy(alpha = alpha), up, if (outer) 6.dp.toPx() else 2.dp.toPx(), 2.dp.toPx())
                 }
             }
 
-            selected?.takeIf { it < count }?.let { i ->
-                val rows = series.mapNotNull { s -> s.values.getOrNull(i)?.let { "${s.label}  ${formatValue(it)}" } }
-                val top = segments.mapNotNull { it.getOrNull(i)?.end }.maxOfOrNull { maxOf(it, 0f) } ?: 0f
-                drawTooltip(measurer, (listOf(labels[i]) + rows).joinToString("\n"), Offset(plot.left + slot * (i + 0.5f), scale.y(top, plot)), colors, textStyle)
-            }
-        }
-        if (series.size > 1) {
-            ChartLegend(series.map { it.label }, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, Modifier.padding(top = 8.dp))
+            goal?.let { drawGoal(measurer, it, scale, plot, colors, textStyle) }
         }
     }
 }

@@ -130,3 +130,12 @@ internal fun formatValue(v: Float): String {
         else -> trim(v, 2)
     }
 }
+
+/** Blends [from] into [to]. Points with no finite counterpart jump straight to the target. */
+internal fun blend(from: List<List<Float>>, to: List<List<Float>>, t: Float): List<List<Float>> =
+    to.mapIndexed { s, row ->
+        row.mapIndexed { i, end ->
+            val start = from.getOrNull(s)?.getOrNull(i)
+            if (start != null && start.isFinite() && end.isFinite()) start + (end - start) * t else end
+        }
+    }

@@ -1,6 +1,7 @@
 package io.github.waadarsh.expressivecharts
 
 import io.github.waadarsh.expressivecharts.internal.Segment
+import io.github.waadarsh.expressivecharts.internal.blend
 import io.github.waadarsh.expressivecharts.internal.histogramBins
 import io.github.waadarsh.expressivecharts.internal.monotoneTangents
 import io.github.waadarsh.expressivecharts.internal.niceScale
@@ -79,5 +80,10 @@ class ChartMathTest {
         assertEquals(5f, s.whiskerHigh, 0f)
         assertEquals(listOf(100f), s.outliers)
         assertNull(BoxStats.from(emptyList()))
+    }
+
+    @Test fun blendInterpolatesAndSkipsGaps() {
+        val mid = blend(listOf(listOf(0f, Float.NaN)), listOf(listOf(10f, 4f, 6f)), 0.5f)
+        assertEquals(listOf(listOf(5f, 4f, 6f)), mid)
     }
 }

@@ -56,7 +56,7 @@ public fun Histogram(
             val left = plot.left + slot * i
             val color = colors.seriesColor(0).copy(alpha = if (selected == null || selected == i) 1f else 0.4f)
             val rect = Rect(left + 1.dp.toPx(), scale.y(bin.count * reveal, plot), left + slot - 1.dp.toPx(), plot.bottom)
-            drawBar(rect, color, true, 10.dp.toPx(), 2.dp.toPx())
+            drawBar(rect, color, true, 6.dp.toPx(), 2.dp.toPx())
         }
         selected?.takeIf { it < bins.size }?.let { i ->
             val bin = bins[i]

@@ -1,6 +1,16 @@
 package io.github.waadarsh.expressivecharts.sample
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.*
 import kotlin.math.roundToInt
 
@@ -20,6 +30,21 @@ private val share = listOf(PieEntry("Rent", 42f), PieEntry("Food", 25f), PieEntr
 private val samples = List(120) { 50f + 14f * kotlin.math.sin(it * 1.7f) + 9f * kotlin.math.sin(it * 0.31f) + (it % 7) }
 
 val demos: List<Demo> = listOf(
+    Demo("tiles", "Metric tiles") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile("Steps", "2,045", progress = 0.25f) { Text("👟") }
+            MetricTile("Zone minutes", "16", progress = 0.72f, color = MaterialTheme.colorScheme.tertiary) { Text("⚡") }
+            Sparkline(listOf(61f, 64f, 60f, 67f, 72f, 69f, 75f))
+        }
+    },
+    Demo("goal", "Goal · tap to switch range") {
+        var week by remember { mutableStateOf(true) }
+        Column {
+            TextButton(onClick = { week = !week }) { Text(if (week) "This week" else "Last week") }
+            val steps = if (week) listOf(6f, 9f, 7f, 11f, 8f, 12f, 10f) else listOf(9f, 5f, 10f, 6f, 12f, 7f, 8f)
+            BarChart(listOf(ChartSeries("Steps (k)", steps)), days, goal = Goal(10f, "Goal 10k"))
+        }
+    },
     Demo("line", "Line · smooth") { LineChart(sales, xLabels = months) },
     Demo("wavy", "Line · wavy") { LineChart(sales.take(1), xLabels = months, style = LineStyle.Wavy) },
     Demo("area", "Area") { AreaChart(traffic, xLabels = days) },

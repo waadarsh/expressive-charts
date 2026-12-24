@@ -26,11 +26,24 @@ Material 3 has no official chart components. This is an independent design, not 
 | **Box plot** | **Candlestick** | **Timeline** |
 | ![Box plot](docs/screenshots/box.png) | ![Candlestick](docs/screenshots/candlestick.png) | ![Timeline](docs/screenshots/timeline.png) |
 
-Tap or drag to read values:
+| **Metric tiles and sparkline** | **Goal line** | **After switching range** |
+| ![Tiles](docs/screenshots/tiles.png) | ![Goal](docs/screenshots/goal.png) | ![Goal, last week](docs/screenshots/goal-switched.png) |
+
+Tap or drag to read values. Line, area and bar charts show them above the plot, so they never cover the data:
 
 | Line | Donut | Stacked bar |
 |---|---|---|
 | ![Line tooltip](docs/screenshots/tap-line.png) | ![Donut selection](docs/screenshots/tap-donut.png) | ![Bar tooltip](docs/screenshots/tap-bar-stacked.png) |
+
+## Design notes
+
+Google publishes no Material 3 Expressive chart guide that I could find, so these choices borrow from the nearest sources:
+
+- [Material 2 data visualization](https://m2.material.io/design/communication/data-visualization.html) (no longer maintained): slightly rounded bar tops that keep lengths readable, zero baselines, details on demand without covering the plot, legends above the chart on phones, threshold lines, motion between data states.
+- [Material 3 progress indicators](https://m3.material.io/components/progress-indicators/specs): wavy active indicator, separated track. The ripple flattens near empty and full, as Compose's wavy indicator does.
+- The [Google Health app](https://9to5google.com/2026/12/04/google-health-5-14-update-search-today/): pill tiles whose background fills toward a goal.
+
+If you need scrolling, zooming or very large datasets, use a mature library such as [Vico](https://github.com/patrykandpatrick/vico). This one aims at the Expressive look for small, glanceable data.
 
 ## Install
 
@@ -75,7 +88,7 @@ BarChart(series = sales, categories = months, mode = BarMode.Stacked)
 
 ## Charts
 
-Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`ExpressiveChartDefaults.Height`); legends add to that. The height is currently fixed.
+Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`ExpressiveChartDefaults.Height`); legends and readouts add to that. The height is currently fixed.
 
 | Composable | Main parameters | Touch |
 |---|---|---|
@@ -92,9 +105,19 @@ Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`Expres
 | `BoxPlot` | `groups` of `BoxStats.from(samples)` | |
 | `CandlestickChart` | `candles` | tap, drag |
 | `TimelineChart` | `spans`, `formatTick` | |
+| `MetricTile` | `label`, `value`, `progress`, `icon` | |
+| `Sparkline` | `values` | |
+
+`LineChart`, `AreaChart` and `BarChart` also take `goal = Goal(value, label)`.
 
 ```kotlin
 AreaChart(series = sales, xLabels = months, stacked = true)
+
+BarChart(series = sales, categories = months, goal = Goal(50f, "Target"))
+
+MetricTile("Steps", "2,045", progress = 0.25f)
+
+Sparkline(listOf(61f, 64f, 60f, 67f, 72f))
 
 DonutChart(listOf(PieEntry("Rent", 42f), PieEntry("Food", 25f), PieEntry("Other", 33f)))
 
@@ -132,7 +155,9 @@ Override one series with `ChartSeries(..., color = Color(0xFF00897B))`, or every
 - `NaN` and infinite values are gaps in line charts and are ignored or treated as zero elsewhere.
 - Smooth lines use monotone interpolation, so they never overshoot the data. The wavy style is decorative: the line ripples between points but passes through them.
 - Stacked areas treat negative values as zero. Stacked bars grow negatives downward.
-- Charts replay their entrance when data changes; they do not morph from the old values.
+- Line, area, bar charts and sparklines spring from old values to new ones; the axis jumps to its new range. Other charts replay their entrance.
+- Overlapping area charts get hard to read past two series; use `stacked = true`.
+- These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
 - No zoom, pan or scrolling for long series. Crowded x labels are thinned.
 - `animateWave` redraws every frame, so it is off by default.
 - Screen readers get one summary per chart, not point-by-point navigation.

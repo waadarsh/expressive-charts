@@ -160,6 +160,7 @@ private fun DrawScope.progressArc(
         val waves = (2f * PI.toFloat() * radius / 36.dp.toPx()).roundToInt().coerceAtLeast(6)
         // A full ring must not overlap its own cap.
         val drawn = if (progress >= 1f) sweep else filled
-        drawPath(wavyArc(center, radius, start, drawn, amplitude, waves, -phase), color, style = style)
+        val ripple = if (progress <= 0.1f || progress >= 0.95f) 0f else amplitude
+        drawPath(wavyArc(center, radius, start, drawn, ripple, waves, -phase), color, style = style)
     }
 }
