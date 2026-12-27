@@ -29,6 +29,7 @@ Material 3 has no official chart components. This is an independent design, not 
 | ![Box plot](docs/screenshots/box.png) | ![Candlestick](docs/screenshots/candlestick.png) | ![Selected bar](docs/screenshots/tap-bar.png) |
 
 | **Metric tiles and sparkline** | **Goal line** | **Light theme** |
+|---|---|---|
 | ![Tiles](docs/screenshots/tiles.png) | ![Goal](docs/screenshots/goal.png) | ![Light donut](docs/screenshots/light-donut.png) |
 
 Tap or drag to read values. They appear above the plot, never over the data: a large headline value, a legend that turns into a readout, or a readout line.
