@@ -31,11 +31,16 @@ internal fun DrawScope.drawFrame(
     format: (Float) -> String = ::formatValue,
     /** Labels at fractions of the width, for a numeric x axis. Replaces [xLabels]. */
     xTicks: List<Pair<Float, String>>? = null,
+    /** A second y axis on the right, sharing the grid lines. */
+    secondary: Pair<AxisScale, (Float) -> String>? = null,
+    /** Space kept free under the labels. */
+    footer: Float = 0f,
 ): Rect {
     val labelStyle = style.copy(color = colors.label)
     val yLabels = scale.ticks.map { measurer.measure(format(it), labelStyle) }
     val left = yLabels.maxOf { it.size.width } + 8.dp.toPx()
-    val right = size.width - 8.dp.toPx()
+    val secondLabels = secondary?.let { (s, f) -> s.ticks.map { measurer.measure(f(it), labelStyle) } }
+    val right = size.width - 8.dp.toPx() - (secondLabels?.maxOf { it.size.width } ?: 0)
     val line = measurer.measure("0", labelStyle).size.height
     val categories = if (keepAll && slotted && xTicks == null) fitCategories(measurer, labelStyle, xLabels, left, right) else null
     val xHeight = when {
@@ -43,13 +48,14 @@ internal fun DrawScope.drawFrame(
         xLabels.isEmpty() && xTicks.isNullOrEmpty() -> 0f
         else -> line + 8.dp.toPx()
     }
-    val plot = Rect(left, 8.dp.toPx(), right, size.height - xHeight - 4.dp.toPx())
+    val plot = Rect(left, 8.dp.toPx(), right, size.height - xHeight - 4.dp.toPx() - footer)
 
     scale.ticks.forEachIndexed { i, tick ->
         val y = plot.bottom - scale.fraction(tick) * plot.height
         drawLine(colors.grid, Offset(plot.left, y), Offset(plot.right, y), 1.dp.toPx())
         val label = yLabels[i]
         drawText(label, topLeft = Offset(left - 8.dp.toPx() - label.size.width, y - label.size.height / 2))
+        secondLabels?.getOrNull(i)?.let { drawText(it, topLeft = Offset(plot.right + 8.dp.toPx(), y - it.size.height / 2)) }
     }
 
     if (categories != null) {

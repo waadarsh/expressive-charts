@@ -21,7 +21,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import io.github.waadarsh.expressivecharts.internal.*
 
 /** Prices for one period. */
@@ -31,12 +33,16 @@ public data class Candle(val label: String, val open: Float, val high: Float, va
 /**
  * Candlestick chart. Rising periods are outlined and falling ones filled, so direction
  * does not depend on colour. Tap a candle to read it.
+ *
+ * @param viewport pinch to zoom and drag to scroll; the price axis follows what is on screen.
  */
 @Composable
 public fun CandlestickChart(
     candles: List<Candle>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
+    viewport: ChartViewport? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -46,8 +52,7 @@ public fun CandlestickChart(
     val dim by rememberDim(selected != null)
     val haptics = LocalHapticFeedback.current
     val valid = candles.filter { listOf(it.open, it.high, it.low, it.close).all(Float::isFinite) }
-    val scale = niceScale(valid.minOfOrNull { it.low } ?: 0f, valid.maxOfOrNull { it.high } ?: 1f)
-    val description = valid.joinToString(". ") {
+        val description = valid.joinToString(". ") {
         "${it.label}: open ${formatValue(it.open)}, close ${formatValue(it.close)}"
     }
 
@@ -55,30 +60,54 @@ public fun CandlestickChart(
         "${it.label}  ·  O ${formatValue(it.open)}  H ${formatValue(it.high)}  L ${formatValue(it.low)}  C ${formatValue(it.close)}"
     }
 
+    fun shown() = viewport?.window(valid.size) ?: Window()
+    fun select(p: Offset, isTap: Boolean) {
+        val r = plotRef.rect
+        if (valid.isEmpty() || r.width <= 0f) return
+        val window = shown()
+        val next = toggled(selected, ((window.start + (p.x - r.left) / r.width * window.span) * valid.size).toInt().coerceIn(0, valid.lastIndex), isTap)
+        haptics.tickOnChange(selected, next)
+        selected = next
+    }
+
     Column(modifier) {
         Readout(selected?.takeIf { it < valid.size }?.let(::read))
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics { contentDescription = "Candlestick chart. $description" }
             .stepThrough(valid.size, selected, ::read) { selected = it }
-            .chartPointer(candles) { p, isTap ->
-                val r = plotRef.rect
-                if (valid.isNotEmpty() && r.width > 0f) {
-                    val next = toggled(selected, ((p.x - r.left) / (r.width / valid.size)).toInt().coerceIn(0, valid.lastIndex), isTap)
-                    haptics.tickOnChange(selected, next)
-                    selected = next
-                }
-            },
+            .then(
+                if (viewport == null) {
+                    Modifier.chartPointer(candles) { p, isTap -> select(p, isTap) }
+                } else {
+                    Modifier.viewportPointer(candles, viewport, valid.size, plotRef) { select(it, true) }
+                },
+            ),
     ) {
-        val plot = drawFrame(measurer, scale, colors, textStyle, valid.map { it.label }, slotted = true)
+        val window = shown()
+        val from = (window.start * valid.size).toInt().coerceIn(0, (valid.size - 1).coerceAtLeast(0))
+        val to = kotlin.math.ceil((window.start + window.span) * valid.size).toInt().coerceIn(from, valid.size)
+        val visible = valid.subList(from.coerceAtMost(to), to)
+        val scale = niceScale(visible.minOfOrNull { it.low } ?: 0f, visible.maxOfOrNull { it.high } ?: 1f)
+        val ticks = if (viewport == null) {
+            null
+        } else {
+            valid.indices.map { window.place((it + 0.5f) / valid.size) to valid[it].label }.filter { it.first in 0f..1f }
+        }
+        val plot = drawFrame(
+            measurer, scale, colors, textStyle, valid.map { it.label }, slotted = true, xTicks = ticks,
+            footer = if (viewport == null) 0f else 8.dp.toPx(),
+        )
         plotRef.rect = plot
         if (valid.isEmpty()) return@Canvas
-        val slot = plot.width / valid.size
+        val slot = plot.width / valid.size / window.span
         val width = minOf(slot * 0.66f, 24.dp.toPx())
+        clipRect(plot.left, 0f, plot.right, size.height) {
         valid.forEachIndexed { i, c ->
-            val x = plot.left + slot * (i + 0.5f)
+            val x = plot.left + slot * (i + 0.5f - window.start * valid.size)
+            if (x + width < plot.left || x - width > plot.right) return@forEachIndexed
             val rising = c.close >= c.open
             val color = (if (rising) colors.positive else colors.negative)
                 .copy(alpha = dimmedAlpha(selected == null || selected == i, dim))
@@ -92,6 +121,8 @@ public fun CandlestickChart(
             val style = if (rising) Stroke(2.dp.toPx()) else androidx.compose.ui.graphics.drawscope.Fill
             drawRoundRect(color, Offset(x - width / 2, top), Size(width, bottom - top), radius, style)
         }
+        }
+        drawWindow(window, plot, colors)
     }
     }
 }

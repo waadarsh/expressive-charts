@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 
@@ -33,6 +34,7 @@ public fun BoxPlot(
     groups: List<BoxGroup>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -56,7 +58,7 @@ public fun BoxPlot(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics { contentDescription = "Box plot. $description" }
             .stepThrough(groups.size, selected, ::read) { selected = it }
             .chartPointer(groups) { p, isTap ->

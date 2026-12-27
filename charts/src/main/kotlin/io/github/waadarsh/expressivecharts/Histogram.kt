@@ -19,6 +19,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 
@@ -30,6 +31,7 @@ public fun Histogram(
     binCount: Int = 8,
     showMean: Boolean = true,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -52,7 +54,7 @@ public fun Histogram(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics { contentDescription = "Histogram. $description" }
             .stepThrough(bins.size, selected, ::read) { selected = it }
             .chartPointer(bins) { p, isTap ->

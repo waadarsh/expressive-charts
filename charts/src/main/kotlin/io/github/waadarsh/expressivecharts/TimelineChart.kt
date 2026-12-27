@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 
@@ -34,6 +35,7 @@ public fun TimelineChart(
     modifier: Modifier = Modifier,
     formatTick: (Float) -> String = ::formatValue,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -46,7 +48,7 @@ public fun TimelineChart(
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics { contentDescription = "Timeline. $description" },
     ) {
         if (lanes.isEmpty()) return@Canvas

@@ -21,7 +21,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import io.github.waadarsh.expressivecharts.internal.*
 
 /** How several series share a category. */
@@ -37,6 +39,9 @@ public enum class BarMode { Grouped, Stacked }
  * @param valueFormatter text for values on the axis, in the header and for screen readers.
  * @param barColor colour for one bar, by series and category index. Return [Color.Unspecified]
  *   to keep the series colour.
+ * @param height height of the plot area.
+ * @param viewport pinch to zoom and drag to scroll; with one, dragging no longer scrubs.
+ * @param annotations labelled bars and shaded ranges.
  */
 @Composable
 public fun BarChart(
@@ -49,6 +54,9 @@ public fun BarChart(
     showLatest: Boolean = false,
     valueFormatter: (Float) -> String = ::formatValue,
     barColor: (series: Int, category: Int) -> Color = { _, _ -> Color.Unspecified },
+    height: Dp = ExpressiveChartDefaults.Height,
+    viewport: ChartViewport? = null,
+    annotations: List<ChartAnnotation> = emptyList(),
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -69,10 +77,23 @@ public fun BarChart(
     val values = series.map { it.values }
     val segments = segmentsOf(morphing(values))
     val ends = segmentsOf(values).flatten().map { it.end } + listOfNotNull(goal?.value?.takeIf { it.isFinite() })
-    val scale = niceScale(minOf(0f, ends.minOrNull() ?: 0f), maxOf(0f, ends.maxOrNull() ?: 1f))
+    val low = minOf(0f, ends.minOrNull() ?: 0f)
+    val high = maxOf(0f, ends.maxOrNull() ?: 1f)
+    // Callouts need a little air above the tallest bar.
+    val scale = niceScale(low, high + if (annotations.isEmpty()) 0f else (high - low) * 0.15f)
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
     val description = series.joinToString(". ") { s ->
         "${s.label}: " + s.values.mapIndexed { i, v -> "${labels[i]} ${valueFormatter(v)}" }.joinToString()
+    } + describe(annotations) { labels.getOrElse(it) { _ -> "${it + 1}" } }
+    fun shown() = viewport?.window(count) ?: Window()
+    fun select(p: Offset, isTap: Boolean) {
+        val r = plotRef.rect
+        if (count <= 0 || r.width <= 0f) return
+        val window = shown()
+        val hit = ((window.start + (p.x - r.left) / r.width * window.span) * count).toInt().coerceIn(0, count - 1)
+        val next = toggled(selected, hit, isTap)
+        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        selected = next
     }
 
     Column(modifier) {
@@ -80,28 +101,38 @@ public fun BarChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(ExpressiveChartDefaults.Height)
+                .height(height)
                 .semantics { contentDescription = "Bar chart. $description" }
                 .stepThrough(count, selected, { i ->
                     "${labels[i]}: " + series.joinToString { "${it.label} ${valueFormatter(it.values.getOrElse(i) { Float.NaN })}" }
                 }) { selected = it }
-                .chartPointer(Triple(series, mode, categories)) { p, isTap ->
-                    val r = plotRef.rect
-                    if (count > 0 && r.width > 0f) {
-                        val hit = ((p.x - r.left) / (r.width / count)).toInt().coerceIn(0, count - 1)
-                        val next = toggled(selected, hit, isTap)
-                        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        selected = next
-                    }
-                },
+                .then(
+                    if (viewport == null) {
+                        Modifier.chartPointer(Triple(series, mode, categories)) { p, isTap -> select(p, isTap) }
+                    } else {
+                        Modifier.viewportPointer(Triple(series, mode, categories), viewport, count, plotRef) { select(it, true) }
+                    },
+                ),
         ) {
-            val plot = drawFrame(measurer, scale, colors, textStyle, labels, slotted = true, keepAll = true, format = valueFormatter)
+            val window = shown()
+            val ticks = if (viewport == null) {
+                null
+            } else {
+                labels.indices.map { window.place((it + 0.5f) / count) to labels[it] }.filter { it.first in 0f..1f }
+            }
+            val plot = drawFrame(
+                measurer, scale, colors, textStyle, labels, slotted = true, keepAll = viewport == null, format = valueFormatter,
+                xTicks = ticks, footer = if (viewport == null) 0f else 8.dp.toPx(),
+            )
             plotRef.rect = plot
             if (count == 0 || series.isEmpty()) {
                 drawEmpty(measurer, colors, textStyle)
                 return@Canvas
             }
-            val slot = plot.width / count
+            val slot = plot.width / count / window.span
+            val origin = plot.left - window.start * count * slot
+            fun middle(i: Int) = origin + slot * (i + 0.5f)
+            drawRanges(annotations, measurer, textStyle, colors, plot, { middle(it) - slot / 2 }, { middle(it) + slot / 2 })
             // Between grouped bars, and between stacked segments.
             val gap = (if (mode == BarMode.Stacked) 3 else 2).dp.toPx()
             val group = slot * 0.68f
@@ -109,8 +140,10 @@ public fun BarChart(
             val barWidth = ((group - gap * (perSlot - 1)) / perSlot).coerceIn(1f, 40.dp.toPx())
             val used = barWidth * perSlot + gap * (perSlot - 1)
 
+            clipRect(plot.left, 0f, plot.right, size.height) {
             for (i in 0 until count) {
-                val left = plot.left + slot * i + (slot - used) / 2f
+                val left = origin + slot * i + (slot - used) / 2f
+                if (left + used < plot.left || left > plot.right) continue
                 val alpha = dimmedAlpha(selected == null || selected == i, dim)
                 val pop = if (selected == i) emphasis else 0f
                 val swell = 2.dp.toPx() * pop
@@ -139,7 +172,15 @@ public fun BarChart(
                 }
             }
 
+            }
             goal?.let { drawGoal(it, scale, plot, colors) }
+            annotations.filterIsInstance<ChartAnnotation.Point>().forEach {
+                val s = it.series
+                val segment = segments.getOrNull(s)?.getOrNull(it.index) ?: return@forEach
+                val dx = if (mode == BarMode.Grouped) -used / 2f + s * (barWidth + gap) + barWidth / 2f else 0f
+                drawCallout(it.label, Offset(middle(it.index) + dx, scale.y(segment.end, plot)), measurer, textStyle, colors, plot)
+            }
+            drawWindow(window, plot, colors)
         }
     }
 }

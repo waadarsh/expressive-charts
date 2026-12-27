@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.hypot
@@ -36,6 +37,7 @@ public fun ScatterChart(
     series: List<ScatterSeries>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -65,7 +67,7 @@ public fun ScatterChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(ExpressiveChartDefaults.Height)
+                .height(height)
                 .semantics { contentDescription = "Scatter plot. $description" }
                 .stepThrough(keys.size, selected?.let { keys.indexOf(it) }, { read(keys[it]) }) { selected = keys[it] }
                 .chartPointer(series) { p, isTap ->

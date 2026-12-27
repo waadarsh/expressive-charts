@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.PI
@@ -34,6 +35,7 @@ public fun RadarChart(
     axes: List<String>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -51,7 +53,7 @@ public fun RadarChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(ExpressiveChartDefaults.Height)
+                .height(height)
                 .semantics { contentDescription = "Radar chart. $description" },
         ) {
             val n = axes.size

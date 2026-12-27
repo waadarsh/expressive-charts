@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 
@@ -43,6 +44,7 @@ public fun Heatmap(
     columnLabels: List<String>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -79,7 +81,7 @@ public fun Heatmap(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics { contentDescription = "Heatmap, ${formatValue(min)} to ${formatValue(max)}. $description" }
             .stepThrough(rows * columns, selected?.let { it.first * columns + it.second }, { read(it / columns, it % columns) }) {
                 selected = it / columns to it % columns

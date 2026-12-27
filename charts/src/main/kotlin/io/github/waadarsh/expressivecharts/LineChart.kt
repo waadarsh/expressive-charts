@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.abs
@@ -35,6 +36,9 @@ public enum class LineStyle {
 
     /** Monotone cubic: smooth without overshooting the data. */
     Smooth,
+
+    /** Each value holds until the next one, for levels that change in jumps. */
+    Step,
 }
 
 /**
@@ -45,6 +49,9 @@ public enum class LineStyle {
  *   points evenly and uses [xLabels]. Use small numbers (minutes since start, not epoch millis).
  * @param xFormatter text for an x value on the axis and in the header.
  * @param showLatest with one series and nothing selected, headline the last value.
+ * @param height height of the plot area.
+ * @param viewport pinch to zoom and drag to scroll; with one, dragging no longer scrubs.
+ * @param annotations labelled points and shaded ranges.
  * @param valueFormatter text for y values on the axis, in the header and for screen readers.
  */
 @Composable
@@ -60,8 +67,11 @@ public fun LineChart(
     xFormatter: (Float) -> String = ::formatValue,
     showLatest: Boolean = true,
     valueFormatter: (Float) -> String = ::formatValue,
+    height: Dp = ExpressiveChartDefaults.Height,
+    viewport: ChartViewport? = null,
+    annotations: List<ChartAnnotation> = emptyList(),
 ) {
-    LineAreaChart(series, modifier, xLabels, style, showMarkers, colors, area = false, stacked = false, goal = goal, xValues, xFormatter, showLatest, valueFormatter)
+    LineAreaChart(series, modifier, xLabels, style, showMarkers, colors, area = false, stacked = false, goal = goal, xValues, xFormatter, showLatest, valueFormatter, height, viewport, annotations)
 }
 
 /**
@@ -71,6 +81,9 @@ public fun LineChart(
  *   points evenly and uses [xLabels]. Use small numbers (minutes since start, not epoch millis).
  * @param xFormatter text for an x value on the axis and in the header.
  * @param showLatest with one series and nothing selected, headline the last value.
+ * @param height height of the plot area.
+ * @param viewport pinch to zoom and drag to scroll; with one, dragging no longer scrubs.
+ * @param annotations labelled points and shaded ranges.
  * @param valueFormatter text for y values on the axis, in the header and for screen readers.
  */
 @Composable
@@ -86,8 +99,11 @@ public fun AreaChart(
     xFormatter: (Float) -> String = ::formatValue,
     showLatest: Boolean = true,
     valueFormatter: (Float) -> String = ::formatValue,
+    height: Dp = ExpressiveChartDefaults.Height,
+    viewport: ChartViewport? = null,
+    annotations: List<ChartAnnotation> = emptyList(),
 ) {
-    LineAreaChart(series, modifier, xLabels, style, false, colors, area = true, stacked = stacked, goal = goal, xValues, xFormatter, showLatest, valueFormatter)
+    LineAreaChart(series, modifier, xLabels, style, false, colors, area = true, stacked = stacked, goal = goal, xValues, xFormatter, showLatest, valueFormatter, height, viewport, annotations)
 }
 
 @Composable
@@ -105,6 +121,9 @@ private fun LineAreaChart(
     xFormatter: (Float) -> String,
     showLatest: Boolean,
     valueFormatter: (Float) -> String,
+    height: Dp,
+    viewport: ChartViewport?,
+    annotations: List<ChartAnnotation>,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -116,19 +135,24 @@ private fun LineAreaChart(
     val xs = xValues?.take(count)
     val first = xs?.firstOrNull() ?: 0f
     val span = (xs?.lastOrNull() ?: 0f) - first
-    /** Where point [i] sits across the plot, from 0 to 1. */
+    /** Where point [i] sits across the whole series, from 0 to 1. */
     fun across(i: Int) = when {
         count <= 1 || (xs != null && span <= 0f) -> 0.5f
         xs == null -> i / (count - 1f)
         else -> (xs[i] - first) / span
     }
     val labels = xs?.map(xFormatter) ?: xLabels
-    val xTicks = xs?.let {
-        if (span > 0f) {
-            niceScale(first, first + span).ticks.filter { t -> t >= first && t <= first + span }.map { t -> (t - first) / span to xFormatter(t) }
-        } else {
-            labels.take(1).map { text -> 0.5f to text }
+    fun shown() = viewport?.window(count) ?: Window()
+    /** Axis labels for what is on screen; null keeps the evenly spaced [labels]. */
+    fun ticks(window: Window): List<Pair<Float, String>>? = when {
+        xs != null && span > 0f -> {
+            val from = first + span * window.start
+            val to = from + span * window.span
+            niceScale(from, to).ticks.filter { it >= from && it <= to }.map { window.place((it - first) / span) to xFormatter(it) }
         }
+        xs != null -> labels.take(1).map { 0.5f to it }
+        viewport != null && labels.isNotEmpty() -> labels.indices.filter { window.place(across(it)) in -0.001f..1.001f }.map { window.place(across(it)) to labels[it] }
+        else -> null
     }
     var selected by remember(series) { mutableStateOf<Int?>(null) }
     val haptics = LocalHapticFeedback.current
@@ -139,9 +163,24 @@ private fun LineAreaChart(
     val tops = morphing(targets)
     val all = (targets.flatten() + listOfNotNull(goal?.value)).filter { it.isFinite() }
     val min = all.minOrNull() ?: 0f
-    val scale = niceScale(if (area) minOf(0f, min) else min, all.maxOrNull() ?: 1f)
+    val max = all.maxOrNull() ?: 1f
+    // Callouts need a little air above the highest value.
+    val air = if (annotations.isEmpty()) 0f else (max - minOf(min, 0f)) * 0.12f
+    val scale = niceScale(if (area) minOf(0f, min) else min, max + air)
+    fun name(i: Int) = labels.getOrElse(i) { "${i + 1}" }
     val description = series.joinToString(". ") { s ->
         "${s.label}: " + s.values.joinToString { valueFormatter(it) }
+    } + describe(annotations, ::name)
+
+    fun select(p: Offset, isTap: Boolean) {
+        val r = plotRef.rect
+        if (count <= 0 || r.width <= 0f) return
+        val window = shown()
+        val at = (p.x - r.left) / r.width
+        val hit = (0 until count).minBy { abs(window.place(across(it)) - at) }
+        val next = toggled(selected, hit, isTap)
+        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        selected = next
     }
 
     Column(modifier) {
@@ -149,38 +188,44 @@ private fun LineAreaChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(ExpressiveChartDefaults.Height)
+                .height(height)
                 .semantics { contentDescription = (if (area) "Area chart. " else "Line chart. ") + description }
                 .stepThrough(count, selected, { i ->
                     "${labels.getOrElse(i) { "${i + 1}" }}: " + series.joinToString { "${it.label} ${valueFormatter(it.values.getOrElse(i) { Float.NaN })}" }
                 }) { selected = it }
-                .chartPointer(Triple(series, stacked, xs)) { p, isTap ->
-                    val r = plotRef.rect
-                    if (count > 0 && r.width > 0f) {
-                        val at = (p.x - r.left) / r.width
-                        val hit = (0 until count).minBy { abs(across(it) - at) }
-                        val next = toggled(selected, hit, isTap)
-                        if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        selected = next
-                    }
-                },
+                .then(
+                    if (viewport == null) {
+                        Modifier.chartPointer(Triple(series, stacked, xs)) { p, isTap -> select(p, isTap) }
+                    } else {
+                        Modifier.viewportPointer(Triple(series, stacked, xs), viewport, count, plotRef) { select(it, true) }
+                    },
+                ),
         ) {
-            val plot = drawFrame(measurer, scale, colors, textStyle, xLabels, slotted = false, format = valueFormatter, xTicks = xTicks)
+            val window = shown()
+            val plot = drawFrame(
+                measurer, scale, colors, textStyle, xLabels, slotted = false, format = valueFormatter, xTicks = ticks(window),
+                footer = if (viewport == null) 0f else 8.dp.toPx(),
+            )
             plotRef.rect = plot
             if (count == 0 || all.isEmpty()) {
                 drawEmpty(measurer, colors, textStyle)
                 return@Canvas
             }
-            fun x(i: Int) = plot.left + plot.width * across(i)
+            fun x(i: Int) = plot.left + plot.width * window.place(across(i))
+            // Half a marker may hang over the edge; anything scrolled further away is cut off.
+            val edge = 8.dp.toPx()
+            val half = plot.width / (count - 1).coerceAtLeast(1) / window.span / 2
+            drawRanges(annotations, measurer, textStyle, colors, plot, { x(it.coerceIn(0, count - 1)) - half }, { x(it.coerceIn(0, count - 1)) + half })
 
             // Later stacked layers are drawn first so lower ones sit on top of them.
             val order = if (stacked) series.indices.reversed() else series.indices
-            clipRect(0f, 0f, plot.left + (size.width - plot.left) * reveal.coerceIn(0f, 1f), size.height) {
+            val shownTo = plot.left + (plot.right + edge - plot.left) * reveal.coerceIn(0f, 1f)
+            clipRect(if (viewport == null) 0f else plot.left - edge, 0f, shownTo, size.height) {
                 order.forEach { s ->
                     val color = colors.seriesColor(s, series[s].color)
                     runs(tops[s]).forEach { run ->
                         val points = run.map { Offset(x(it), scale.y(tops[s][it], plot)) }
-                        val line = linePath(points, style != LineStyle.Straight)
+                        val line = linePath(points, style)
                         if (area && points.size > 1) {
                             val fill = Path().apply {
                                 addPath(line)
@@ -199,7 +244,7 @@ private fun LineAreaChart(
                         drawPath(line, color, style = Stroke(if (area) 2.5.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         if (points.size == 1) drawMarker(s, points[0], 10.dp.toPx(), color, colors.surface)
                     }
-                    if (showMarkers && count <= 16) {
+                    if (showMarkers && count * window.span <= 16.5f) {
                         tops[s].forEachIndexed { i, v ->
                             if (v.isFinite()) drawMarker(s, Offset(x(i), scale.y(v, plot)), 9.dp.toPx(), color, colors.surface)
                         }
@@ -209,7 +254,7 @@ private fun LineAreaChart(
 
             goal?.let { drawGoal(it, scale, plot, colors) }
 
-            selected?.let { i ->
+            selected?.takeIf { it < count && window.place(across(it)) in -0.001f..1.001f }?.let { i ->
                 drawLine(colors.label, Offset(x(i), plot.top), Offset(x(i), plot.bottom), 1.dp.toPx())
                 series.indices.forEach { s ->
                     val v = tops[s].getOrNull(i)?.takeIf { it.isFinite() } ?: return@forEach
@@ -217,6 +262,12 @@ private fun LineAreaChart(
                     drawMarker(s, Offset(x(i), y), 16.dp.toPx(), colors.seriesColor(s, series[s].color), colors.surface)
                 }
             }
+
+            annotations.filterIsInstance<ChartAnnotation.Point>().forEach {
+                val v = tops.getOrNull(it.series)?.getOrNull(it.index)?.takeIf { v -> v.isFinite() } ?: return@forEach
+                drawCallout(it.label, Offset(x(it.index), scale.y(v, plot)), measurer, textStyle, colors, plot)
+            }
+            drawWindow(window, plot, colors)
         }
     }
 }
@@ -235,14 +286,17 @@ private fun runs(values: List<Float>): List<List<Int>> {
     return out
 }
 
-private fun linePath(points: List<Offset>, smooth: Boolean): Path = Path().apply {
+private fun linePath(points: List<Offset>, style: LineStyle): Path = Path().apply {
     if (points.isEmpty()) return@apply
     moveTo(points[0].x, points[0].y)
-    val tangents = if (smooth) monotoneTangents(points.map { it.y }, points.map { it.x }) else null
+    val tangents = if (style == LineStyle.Smooth) monotoneTangents(points.map { it.y }, points.map { it.x }) else null
     for (i in 1 until points.size) {
         val a = points[i - 1]
         val b = points[i]
-        if (tangents == null) {
+        if (style == LineStyle.Step) {
+            lineTo(b.x, a.y)
+            lineTo(b.x, b.y)
+        } else if (tangents == null) {
             lineTo(b.x, b.y)
         } else {
             val third = (b.x - a.x) / 3f

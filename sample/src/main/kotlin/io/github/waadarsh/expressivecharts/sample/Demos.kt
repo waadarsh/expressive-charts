@@ -108,6 +108,124 @@ val demos: List<Demo> = listOf(
     Demo("donut-center", "Donut · own centre") {
         DonutChart(listOf(PieEntry("Moving", 936_000f), PieEntry("Stopped", 214_000f)), centerValue = "15.6 min", centerLabel = "Moving")
     },
+    Demo("zoom-line", "Zoom and scroll · line") {
+        LineChart(
+            listOf(ChartSeries("Resting heart rate", List(60) { 62f + 6f * kotlin.math.sin(it * 0.45f) + (it * 7 % 5) })),
+            xLabels = List(60) { "D${it + 1}" },
+            viewport = rememberChartViewport(visibleItems = 14),
+        )
+    },
+    Demo("zoom-bar", "Zoom and scroll · bars") {
+        BarChart(
+            listOf(ChartSeries("Steps (k)", List(45) { 4f + (it * 37 % 11) })),
+            List(45) { "${it + 1}" },
+            viewport = rememberChartViewport(visibleItems = 12),
+            showLatest = true,
+        )
+    },
+    Demo("zoom-candle", "Zoom and scroll · candles") {
+        val closes = List(60) { 110f + 14f * kotlin.math.sin(it * 0.17f) + 5f * kotlin.math.sin(it * 1.3f) }
+        CandlestickChart(
+            closes.mapIndexed { i, close ->
+                val open = if (i == 0) 108f else closes[i - 1]
+                Candle("${i + 1}", open, maxOf(open, close) + 3, minOf(open, close) - 3, close)
+            },
+            viewport = rememberChartViewport(visibleItems = 16),
+        )
+    },
+    Demo("tall", "Flexible height · 120 dp and 320 dp") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LineChart(listOf(ChartSeries("Web", traffic[0].values)), xLabels = days, height = 120.dp, showLatest = false)
+            AreaChart(traffic, xLabels = days, height = 320.dp)
+        }
+    },
+    Demo("hbar", "Horizontal bars") {
+        HorizontalBarChart(
+            listOf(ChartSeries("Minutes", listOf(96f, 74f, 52f, 31f, 18f))),
+            listOf("Open road (60-90)", "City (20-60)", "Stopped (under 5 km/h)", "Crawling (5-20)", "Fast (90+)"),
+            valueFormatter = { "${it.roundToInt()} min" },
+        )
+    },
+    Demo("hbar-grouped", "Horizontal bars · grouped") {
+        HorizontalBarChart(sales, months.take(4) + months.drop(4))
+    },
+    Demo("hbar-stacked", "Horizontal bars · stacked and negative") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            HorizontalBarChart(sales, months.take(3), mode = BarMode.Stacked)
+            HorizontalBarChart(listOf(ChartSeries("Change", listOf(24f, -12f, 8f, -5f))), listOf("North", "South", "East", "West"))
+        }
+    },
+    Demo("combo", "Combo · two axes") {
+        ComboChart(
+            bars = listOf(ChartSeries("Orders", listOf(120f, 180f, 150f, 240f, 210f, 300f))),
+            lines = listOf(ChartSeries("Return rate", listOf(4.2f, 3.8f, 4.6f, 3.1f, 3.4f, 2.6f))),
+            categories = months,
+            lineFormatter = { "%.0f%%".format(it) },
+        )
+    },
+    Demo("waterfall", "Waterfall") {
+        WaterfallChart(
+            listOf(
+                WaterfallStep("Start", 420f),
+                WaterfallStep("Sales", 260f),
+                WaterfallStep("Fees", -90f),
+                WaterfallStep("Refunds", -140f),
+                WaterfallStep("Other", 60f),
+                WaterfallStep("End", isTotal = true),
+            ),
+        )
+    },
+    Demo("funnel", "Funnel") {
+        FunnelChart(
+            listOf(FunnelStage("Visited", 12400f), FunnelStage("Signed up", 5200f), FunnelStage("Activated", 3100f), FunnelStage("Subscribed", 940f), FunnelStage("Renewed", 610f)),
+        )
+    },
+    Demo("bullet", "Bullet") {
+        BulletChart(
+            listOf(
+                Bullet("Revenue (k)", 270f, target = 250f, max = 300f, bands = listOf(150f, 225f)),
+                Bullet("Profit (k)", 56f, target = 70f, max = 100f, bands = listOf(40f, 75f)),
+                Bullet("New customers", 1650f, target = 2100f, max = 2500f, bands = listOf(1200f, 2000f)),
+            ),
+        )
+    },
+    Demo("step", "Step line") {
+        LineChart(
+            listOf(ChartSeries("Price", listOf(9f, 9f, 12f, 12f, 10f, 15f, 15f))),
+            xLabels = days,
+            style = LineStyle.Step,
+        )
+    },
+    Demo("range", "Range band") {
+        RangeBandChart(
+            low = listOf(58f, 55f, 60f, 57f, 63f, 61f, 59f),
+            high = listOf(92f, 104f, 98f, 121f, 110f, 132f, 101f),
+            line = listOf(71f, 74f, 73f, 79f, 77f, 84f, 75f),
+            xLabels = days,
+        )
+    },
+    Demo("calendar", "Calendar heatmap") {
+        val monthStarts = mapOf(0 to "Jul", 5 to "Aug", 9 to "Sep", 14 to "Oct", 18 to "Nov", 22 to "Dec")
+        CalendarHeatmap(
+            List(182) { if (it % 13 == 0) 0f else ((it * 29 % 17) + it / 40).toFloat() },
+            weekLabel = { monthStarts[it] },
+        )
+    },
+    Demo("notes-line", "Annotations · line") {
+        LineChart(
+            listOf(ChartSeries("Speed", listOf(12f, 28f, 46f, 71f, 38f, 22f, 35f, 52f, 60f, 41f))),
+            xLabels = List(10) { "${it * 2}m" },
+            annotations = listOf(ChartAnnotation.Range(4, 6, "Traffic"), ChartAnnotation.Point(3, "Top speed")),
+            showLatest = false,
+        )
+    },
+    Demo("notes-bar", "Annotations · bars") {
+        BarChart(
+            listOf(ChartSeries("Sales", listOf(32f, 45f, 38f, 60f, 54f, 72f))),
+            months,
+            annotations = listOf(ChartAnnotation.Range(1, 2, "Promo"), ChartAnnotation.Point(3, "Launch")),
+        )
+    },
     Demo("pie", "Pie") { PieChart(share) },
     Demo("donut", "Donut") { DonutChart(share) },
     Demo("ring", "Rings") { RingChart(listOf(Ring("Move", 0.82f), Ring("Exercise", 0.56f), Ring("Stand", 0.7f))) },

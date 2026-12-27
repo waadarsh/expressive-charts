@@ -80,7 +80,9 @@ BarChart(series = sales, categories = months, mode = BarMode.Stacked)
 
 ## Charts
 
-Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`ExpressiveChartDefaults.Height`); legends and readouts add to that. The height is currently fixed.
+Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`ExpressiveChartDefaults.Height`) unless you pass `height`; legends and readouts add to that. Horizontal bar, funnel and bullet charts grow with their rows, and the calendar heatmap is sized by `cellSize`.
+
+The charts and options below from `HorizontalBarChart` onwards, along with `height`, `viewport`, `annotations` and `LineStyle.Step`, are not in the 0.1.0 release yet.
 
 | Composable | Main parameters | Touch |
 |---|---|---|
@@ -99,6 +101,29 @@ Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`Expres
 | `TimelineChart` | `spans`, `formatTick` | |
 | `MetricTile` | `label`, `value`, `progress`, `icon`, `indicator` (`Fill`, `Wave`) | |
 | `Sparkline` | `values` | |
+| `HorizontalBarChart` | `series`, `categories`, `mode`, `valueFormatter`, `barColor` | tap |
+| `ComboChart` | `bars` (left axis), `lines` (right axis), `categories`, `barFormatter`, `lineFormatter`, `annotations` | tap, drag |
+| `WaterfallChart` | `steps` of `WaterfallStep(label, value, isTotal)` | tap, drag |
+| `FunnelChart` | `stages` of `FunnelStage(label, value)` | tap |
+| `BulletChart` | `items` of `Bullet(label, value, target, max, bands)` | |
+| `RangeBandChart` | `low`, `high`, `line`, `xLabels` | tap, drag |
+| `CalendarHeatmap` | `values` (one per day), `firstRow`, `weekLabel`, `dayLabel`, `cellSize` | tap, scroll |
+
+```kotlin
+// Show 14 points at a time: pinch to zoom, drag to scroll, tap to select
+LineChart(series, xLabels = dates, viewport = rememberChartViewport(visibleItems = 14))
+
+// Notes on a line, area, bar or combo chart
+LineChart(series, annotations = listOf(ChartAnnotation.Range(4, 6, "Traffic"), ChartAnnotation.Point(3, "Top speed")))
+
+LineChart(prices, style = LineStyle.Step, height = 320.dp)
+
+ComboChart(bars = orders, lines = returnRate, categories = months, lineFormatter = { "$it%" })
+
+WaterfallChart(listOf(WaterfallStep("Start", 420f), WaterfallStep("Fees", -90f), WaterfallStep("End", isTotal = true)))
+```
+
+`viewport` works on `LineChart`, `AreaChart`, `BarChart` and `CandlestickChart`. A tap still selects, but a drag scrolls instead of scrubbing.
 
 `LineChart`, `AreaChart` and `BarChart` also take `goal = Goal(value, label)`.
 
@@ -178,7 +203,8 @@ Motion uses the theme's `motionScheme`, so wrap your app in `MaterialExpressiveT
 - These are in-app Compose components. They cannot be used in home-screen widgets (Glance), which do not support `Canvas`.
 - With nothing selected, a single-series line or area chart headlines its latest value and a bar chart shows none. `showLatest` changes either.
 - Crowded category labels on bar and box plots wrap onto up to three lines, or slant when a word will not fit (long slanted ones are cut with an ellipsis). Other crowded x labels, and categories too thin even to slant, are thinned.
-- No zoom, pan, scrolling or horizontal bars.
+- Zoom stops at three items. With a `viewport`, line, area and bar charts keep one y axis for the whole series; the candlestick axis follows what is on screen.
+- A combo chart's two scales can suggest a link that is not there; use two charts when the measures are not closely related.
 - `animateWave` redraws every frame, so it is off by default.
 - Screen readers get a summary per chart. Line, area, bar, histogram, candlestick, box plot, pie, donut, scatter and heatmap charts also offer "Next item" and "Previous item" actions. This has not been tested with TalkBack.
 

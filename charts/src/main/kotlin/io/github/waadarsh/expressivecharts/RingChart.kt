@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.PI
@@ -59,6 +60,7 @@ public fun RingChart(
     wavy: Boolean = false,
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val reveal by rememberReveal(Unit)
     val shown = morphing(listOf(rings.map { it.progress.clean() }))[0]
@@ -74,7 +76,7 @@ public fun RingChart(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(ExpressiveChartDefaults.Height)
+                .height(height)
                 .semantics { contentDescription = "Ring chart. $description" },
         ) {
             val stroke = minOf(14.dp.toPx(), size.minDimension / 2f / (rings.size.coerceAtLeast(1) * 2f))
@@ -105,6 +107,7 @@ public fun GaugeChart(
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     unit: String = "",
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val span = range.endInclusive - range.start
     val target = if (span > 0f) ((value - range.start) / span).clean() else 0f
@@ -114,11 +117,11 @@ public fun GaugeChart(
     Box(
         modifier
             .fillMaxWidth()
-            .height(ExpressiveChartDefaults.Height)
+            .height(height)
             .semantics(mergeDescendants = true) { contentDescription = "Gauge. $label $valueLabel $unit" },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height)) {
+        Canvas(Modifier.fillMaxWidth().height(height)) {
             val stroke = gaugeStroke(size.minDimension)
             val radius = size.minDimension / 2f - stroke
             progressArc(radius, 135f, 270f, shown.clean() * reveal, stroke, if (wavy) stroke * 0.18f else 0f, phase, colors.seriesColor(0), colors.track)

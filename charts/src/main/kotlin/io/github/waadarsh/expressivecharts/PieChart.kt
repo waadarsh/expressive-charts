@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.*
 import kotlin.math.atan2
@@ -57,6 +58,7 @@ public fun PieChart(
     valueFormatter: (Float) -> String = ::formatValue,
     centerValue: String? = null,
     centerLabel: String? = null,
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
     val reveal by rememberReveal(Unit)
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
@@ -77,11 +79,11 @@ public fun PieChart(
             entries.mapIndexed { i, e -> colors.seriesColor(i, e.color) },
             Modifier.padding(bottom = 8.dp),
         )
-        Box(Modifier.fillMaxWidth().height(ExpressiveChartDefaults.Height), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .height(ExpressiveChartDefaults.Height)
+                    .height(height)
                     .semantics { contentDescription = "Pie chart. $description" }
                     .stepThrough(entries.size, selected, { "${entries[it].label} ${percent(it)} percent" }) { selected = it }
                     .chartPointer(entries to hole) { p, isTap ->
@@ -161,6 +163,7 @@ public fun DonutChart(
     valueFormatter: (Float) -> String = ::formatValue,
     centerValue: String? = null,
     centerLabel: String? = null,
+    height: Dp = ExpressiveChartDefaults.Height,
 ) {
-    PieChart(entries, modifier, holeFraction, colors, valueFormatter, centerValue, centerLabel)
+    PieChart(entries, modifier, holeFraction, colors, valueFormatter, centerValue, centerLabel, height)
 }
