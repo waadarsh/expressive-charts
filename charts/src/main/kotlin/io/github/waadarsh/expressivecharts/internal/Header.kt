@@ -31,6 +31,8 @@ internal fun ChartHeader(
     goal: String?,
     showLatest: Boolean,
     format: (Float) -> String,
+    /** The last point on screen, when the chart is scrolled away from the end. */
+    latest: Int? = null,
 ) {
     if (series.size > 1) {
         Row(
@@ -48,7 +50,7 @@ internal fun ChartHeader(
         return
     }
     val values = series.firstOrNull()?.values ?: return
-    val index = selected ?: if (showLatest) values.indexOfLast { it.isFinite() } else -1
+    val index = selected ?: if (showLatest) latest ?: values.indexOfLast { it.isFinite() } else -1
     val value = values.getOrNull(index)
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Blank when idle, but the same height, so selecting never moves the plot.

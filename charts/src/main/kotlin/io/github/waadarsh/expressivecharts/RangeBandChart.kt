@@ -43,6 +43,7 @@ public fun RangeBandChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     valueFormatter: (Float) -> String = ::formatValue,
     height: Dp = ExpressiveChartDefaults.Height,
+    style: LineStyle = LineStyle.Smooth,
 ) {
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
@@ -54,7 +55,7 @@ public fun RangeBandChart(
     val count = minOf(low.size, high.size)
     val (lows, highs, middle) = morphing(listOf(low, high, line))
     val all = (low + high + line).filter { it.isFinite() }
-    val scale = niceScale(all.minOrNull() ?: 0f, all.maxOrNull() ?: 1f)
+    val scale = niceScale(all.minOrNull() ?: 0f, all.maxOrNull() ?: 1f, ticksFor(height.value))
     fun name(i: Int) = xLabels.getOrElse(i) { "${i + 1}" }
     fun span(i: Int) = "${valueFormatter(low[i])} – ${valueFormatter(high[i])}"
     fun read(i: Int) = "${name(i)}: $bandLabel ${span(i)}" + (line.getOrNull(i)?.let { ", $lineLabel ${valueFormatter(it)}" } ?: "")
@@ -99,35 +100,54 @@ public fun RangeBandChart(
                     }
                     var j = i
                     while (j + 1 < count && lows[j + 1].isFinite() && highs[j + 1].isFinite()) j++
-                    val band = Path()
-                    band.moveTo(x(i), y(highs[i]))
-                    for (k in i + 1..j) band.lineTo(x(k), y(highs[k]))
-                    for (k in j downTo i) band.lineTo(x(k), y(lows[k]))
+                    val top = (i..j).map { Offset(x(it), y(highs[it])) }
+                    val bottom = (i..j).map { Offset(x(it), y(lows[it])) }
+                    val band = linePath(top, style)
+                    band.lineTo(bottom.last().x, bottom.last().y)
+                    lineBack(band, bottom, style)
                     band.close()
                     // A lone point still shows its spread.
                     if (i == j) drawLine(colors.series[0].copy(alpha = 0.45f), Offset(x(i), y(lows[i])), Offset(x(i), y(highs[i])), 8.dp.toPx(), StrokeCap.Round)
-                    drawPath(band, colors.series[0].copy(alpha = 0.22f))
+                    drawPath(band, colors.series[0].copy(alpha = 0.28f))
                     drawPath(band, colors.series[0].copy(alpha = 0.45f), style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
                     i = j + 1
                 }
                 val path = Path()
-                var open = false
-                middle.take(count).forEachIndexed { k, v ->
-                    if (!v.isFinite()) {
-                        open = false
-                    } else {
-                        if (open) path.lineTo(x(k), y(v)) else path.moveTo(x(k), y(v))
-                        open = true
-                    }
+                var start = 0
+                while (start < minOf(count, middle.size)) {
+                    var end = start
+                    while (end < minOf(count, middle.size) && middle[end].isFinite()) end++
+                    if (end > start) path.addPath(linePath((start until end).map { Offset(x(it), y(middle[it])) }, style))
+                    start = end + 1
                 }
                 drawPath(path, colors.series[0], style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             selected?.takeIf { it < count }?.let { i ->
                 drawLine(colors.label, Offset(x(i), plot.top), Offset(x(i), plot.bottom), 1.dp.toPx())
-                listOfNotNull(lows[i], highs[i], middle.getOrNull(i)).filter { it.isFinite() }.forEach {
-                    drawMarker(0, Offset(x(i), y(it)), 12.dp.toPx(), colors.series[0], colors.surface)
+                listOf(lows[i], highs[i]).filter { it.isFinite() }.forEach {
+                    drawMarker(0, Offset(x(i), y(it)), 10.dp.toPx(), colors.series[0], colors.surface)
                 }
+                // The average keeps its legend shape.
+                middle.getOrNull(i)?.takeIf { it.isFinite() }?.let { drawMarker(1, Offset(x(i), y(it)), 13.dp.toPx(), colors.series[0], colors.surface) }
             }
+        }
+    }
+}
+
+/** Continues [path] from the last of [points] back to the first, along the same curve as [linePath]. */
+private fun lineBack(path: Path, points: List<Offset>, style: LineStyle) {
+    val tangents = if (style == LineStyle.Smooth && points.size > 1) monotoneTangents(points.map { it.y }, points.map { it.x }) else null
+    for (i in points.lastIndex downTo 1) {
+        val a = points[i - 1]
+        val b = points[i]
+        if (style == LineStyle.Step) {
+            path.lineTo(b.x, a.y)
+            path.lineTo(a.x, a.y)
+        } else if (tangents == null) {
+            path.lineTo(a.x, a.y)
+        } else {
+            val third = (b.x - a.x) / 3f
+            path.cubicTo(b.x - third, b.y - tangents[i] * third, a.x + third, a.y + tangents[i - 1] * third, a.x, a.y)
         }
     }
 }

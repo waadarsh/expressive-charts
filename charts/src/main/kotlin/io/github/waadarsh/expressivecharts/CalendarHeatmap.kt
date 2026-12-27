@@ -65,13 +65,24 @@ public fun CalendarHeatmap(
     val reveal by rememberReveal(values)
     val weeks = calendarWeeks(values.size, firstRow)
     val largest = values.filter { it.isFinite() }.maxOfOrNull { it } ?: 0f
-    fun shade(v: Float): Color = if (!v.isFinite() || v <= 0f) colors.track.copy(alpha = 0.55f) else lerp(colors.track, colors.series[0], 0.25f + 0.75f * share(v, largest))
+    fun empty(v: Float) = !v.isFinite() || v <= 0f
+    fun shade(v: Float): Color = if (empty(v)) colors.track else lerp(colors.track, colors.series[0], 0.25f + 0.75f * share(v, largest))
     fun read(i: Int) = "${dayLabel(i)}  ·  ${valueFormatter(values[i])}"
     val header = 18.dp
     val gridHeight = header + cellSize * 7
 
     Column(modifier) {
         Readout(selected?.takeIf { it < values.size }?.let(::read))
+        Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Low 0", style = style, color = colors.label)
+            listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { f ->
+                Canvas(Modifier.size(10.dp)) {
+                    drawRoundRect(shade(f * largest), cornerRadius = CornerRadius(3.dp.toPx()))
+                    if (f == 0f) drawRoundRect(colors.grid, cornerRadius = CornerRadius(3.dp.toPx()), style = Stroke(1.dp.toPx()))
+                }
+            }
+            Text("High ${valueFormatter(largest)}", style = style, color = colors.label)
+        }
         Row(Modifier.fillMaxWidth()) {
             Canvas(Modifier.width(32.dp).height(gridHeight)) {
                 rowLabels.take(7).forEachIndexed { r, name ->
@@ -125,17 +136,11 @@ public fun CalendarHeatmap(
                         // The chosen day turns into a circle.
                         val round = CornerRadius(if (selected == i) side / 2 else 4.dp.toPx())
                         drawRoundRect(shade(v), at, Size(side, side), round)
+                        if (empty(v)) drawRoundRect(colors.grid, at, Size(side, side), round, Stroke(1.dp.toPx()))
                         if (selected == i) drawRoundRect(colors.label, at, Size(side, side), round, Stroke(2.dp.toPx()))
                     }
                 }
             }
-        }
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Low 0", style = style, color = colors.label)
-            listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { f ->
-                Canvas(Modifier.size(10.dp)) { drawRoundRect(shade(f * largest), cornerRadius = CornerRadius(3.dp.toPx())) }
-            }
-            Text("High ${valueFormatter(largest)}", style = style, color = colors.label)
         }
     }
 }

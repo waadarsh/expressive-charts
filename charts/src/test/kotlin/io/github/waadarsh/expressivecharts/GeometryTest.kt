@@ -1,5 +1,10 @@
 package io.github.waadarsh.expressivecharts
 
+import org.junit.Assert.assertTrue
+import io.github.waadarsh.expressivecharts.internal.readable
+import io.github.waadarsh.expressivecharts.internal.ticksFor
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import io.github.waadarsh.expressivecharts.internal.Window
 import io.github.waadarsh.expressivecharts.internal.alignedScales
 import io.github.waadarsh.expressivecharts.internal.calendarCell
@@ -68,5 +73,18 @@ class GeometryTest {
         assertEquals(1f, share(20f, 10f), 0f)
         assertEquals(0f, share(Float.NaN, 10f), 0f)
         assertEquals(0f, share(1f, 0f), 0f)
+    }
+
+    @Test fun shortChartsAskForFewerTicks() {
+        assertEquals(2, ticksFor(120f))
+        assertEquals(4, ticksFor(220f))
+        assertEquals(4, ticksFor(Float.NaN))
+    }
+
+    @Test fun axisTextIsDarkenedUntilItReads() {
+        val pale = Color(0xFFFFE680)
+        val ink = readable(pale, Color.White, Color.Black)
+        assertTrue((1.05f / (ink.luminance() + 0.05f)) >= 4.5f)
+        assertEquals(Color.Black, readable(Color.Black, Color.White, Color.Black))
     }
 }

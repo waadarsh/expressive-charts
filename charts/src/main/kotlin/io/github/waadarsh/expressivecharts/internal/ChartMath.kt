@@ -1,5 +1,8 @@
 package io.github.waadarsh.expressivecharts.internal
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Color
 import io.github.waadarsh.expressivecharts.HistogramBin
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -144,3 +147,20 @@ internal fun blend(from: List<List<Float>>, to: List<List<Float>>, t: Float): Li
             if (start != null && start.isFinite() && end.isFinite()) start + (end - start) * t else end
         }
     }
+
+/** How many y intervals to aim for in a plot [height] dp tall, so short charts are not crowded. */
+internal fun ticksFor(height: Float): Int = if (height.isNaN()) 4 else (height / 44f).toInt().coerceIn(2, 4)
+
+/** [color] pulled towards [ink] until it reads as small text on [background]. */
+internal fun readable(color: Color, background: Color, ink: Color): Color {
+    fun contrast(c: Color): Float {
+        val a = c.luminance() + 0.05f
+        val b = background.luminance() + 0.05f
+        return maxOf(a, b) / minOf(a, b)
+    }
+    for (step in 0..10) {
+        val mixed = lerp(color, ink, step / 10f)
+        if (contrast(mixed) >= 4.5f) return mixed
+    }
+    return ink
+}

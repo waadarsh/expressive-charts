@@ -90,7 +90,7 @@ public fun CandlestickChart(
         val from = (window.start * valid.size).toInt().coerceIn(0, (valid.size - 1).coerceAtLeast(0))
         val to = kotlin.math.ceil((window.start + window.span) * valid.size).toInt().coerceIn(from, valid.size)
         val visible = valid.subList(from.coerceAtMost(to), to)
-        val scale = niceScale(visible.minOfOrNull { it.low } ?: 0f, visible.maxOfOrNull { it.high } ?: 1f)
+        val scale = niceScale(visible.minOfOrNull { it.low } ?: 0f, visible.maxOfOrNull { it.high } ?: 1f, ticksFor(height.value))
         val ticks = if (viewport == null) {
             null
         } else {
@@ -98,12 +98,13 @@ public fun CandlestickChart(
         }
         val plot = drawFrame(
             measurer, scale, colors, textStyle, valid.map { it.label }, slotted = true, xTicks = ticks,
-            footer = if (viewport == null) 0f else 16.dp.toPx(),
+            footer = if (viewport == null) 0f else 24.dp.toPx(),
         )
         plotRef.rect = plot
         if (valid.isEmpty()) return@Canvas
         val slot = plot.width / valid.size / window.span
         val width = minOf(slot * 0.66f, 24.dp.toPx())
+        fading(window, plot.left, plot.right) {
         clipRect(plot.left, 0f, plot.right, size.height) {
         valid.forEachIndexed { i, c ->
             val x = plot.left + slot * (i + 0.5f - window.start * valid.size)
@@ -120,6 +121,7 @@ public fun CandlestickChart(
             val radius = CornerRadius(minOf(width / 3, (bottom - top) / 2))
             val style = if (rising) Stroke(2.dp.toPx()) else androidx.compose.ui.graphics.drawscope.Fill
             drawRoundRect(color, Offset(x - width / 2, top), Size(width, bottom - top), radius, style)
+        }
         }
         }
         drawWindow(window, plot, colors)

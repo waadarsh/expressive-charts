@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ public fun ComboChart(
         val all = series.flatMap { it.values }.filter { it.isFinite() }
         val low = minOf(0f, all.minOrNull() ?: 0f)
         val high = maxOf(0f, all.maxOrNull() ?: 1f)
-        return niceScale(low, high + if (annotations.isEmpty()) 0f else (high - low) * 0.15f)
+        return niceScale(low, high + if (annotations.none { it is ChartAnnotation.Point }) 0f else (high - low) * 0.25f, ticksFor(height.value))
     }
     val (left, right) = alignedScales(range(bars), range(lines))
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
@@ -68,6 +69,11 @@ public fun ComboChart(
     fun read(i: Int) = "${labels[i]}: " + values(i).joinToString()
     val all = bars + lines
     val shades = all.mapIndexed { i, s -> colors.seriesColor(i, s.color) }
+
+    // An axis takes its series' colour when only one series reads on it.
+    val ink = MaterialTheme.colorScheme.onSurface
+    val leftInk = if (bars.size == 1) readable(shades[0], colors.surface, ink) else Color.Unspecified
+    val rightInk = if (lines.size == 1) readable(shades[bars.size], colors.surface, ink) else Color.Unspecified
 
     Column(modifier) {
         ChartLegend(
@@ -95,7 +101,7 @@ public fun ComboChart(
                     selected = next
                 },
         ) {
-            val plot = drawFrame(measurer, left, colors, textStyle, labels, slotted = true, keepAll = true, format = barFormatter, secondary = right to lineFormatter)
+            val plot = drawFrame(measurer, left, colors, textStyle, labels, slotted = true, keepAll = true, format = barFormatter, secondary = right to lineFormatter, axisColor = leftInk, secondaryColor = rightInk)
             plotRef.rect = plot
             if (count == 0 || all.isEmpty()) {
                 drawEmpty(measurer, colors, textStyle)
@@ -141,7 +147,10 @@ public fun ComboChart(
                 // Series are numbered bars first, then lines.
                 val isBar = it.series < bars.size
                 val v = all.getOrNull(it.series)?.values?.getOrNull(it.index)?.takeIf { v -> v.isFinite() } ?: return@forEach
-                drawCallout(it.label, Offset(middle(it.index), (if (isBar) left else right).y(v, plot)), measurer, textStyle, colors, plot)
+                drawCallout(
+                    it.label, Offset(middle(it.index), (if (isBar) left else right).y(v, plot)), measurer, textStyle, colors, plot,
+                    onBar = isBar, downward = isBar && v < 0f,
+                )
             }
         }
     }

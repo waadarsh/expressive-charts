@@ -80,7 +80,7 @@ public fun BarChart(
     val low = minOf(0f, ends.minOrNull() ?: 0f)
     val high = maxOf(0f, ends.maxOrNull() ?: 1f)
     // Callouts need a little air above the tallest bar.
-    val scale = niceScale(low, high + if (annotations.isEmpty()) 0f else (high - low) * 0.15f)
+    val scale = niceScale(low, high + if (annotations.isEmpty()) 0f else (high - low) * 0.15f, ticksFor(height.value))
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
     val description = series.joinToString(". ") { s ->
         "${s.label}: " + s.values.mapIndexed { i, v -> "${labels[i]} ${valueFormatter(v)}" }.joinToString()
@@ -97,7 +97,11 @@ public fun BarChart(
     }
 
     Column(modifier) {
-        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label, showLatest, valueFormatter)
+        val latest = viewport?.let {
+            val window = shown()
+            (0 until count).lastOrNull { i -> window.place((i + 0.5f) / count) <= 1f && series.firstOrNull()?.values?.getOrNull(i)?.isFinite() == true }
+        }
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label, showLatest, valueFormatter, latest)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -122,7 +126,7 @@ public fun BarChart(
             }
             val plot = drawFrame(
                 measurer, scale, colors, textStyle, labels, slotted = true, keepAll = viewport == null, format = valueFormatter,
-                xTicks = ticks, footer = if (viewport == null) 0f else 16.dp.toPx(),
+                xTicks = ticks, footer = if (viewport == null) 0f else 24.dp.toPx(),
             )
             plotRef.rect = plot
             if (count == 0 || series.isEmpty()) {
@@ -140,6 +144,7 @@ public fun BarChart(
             val barWidth = ((group - gap * (perSlot - 1)) / perSlot).coerceIn(1f, 40.dp.toPx())
             val used = barWidth * perSlot + gap * (perSlot - 1)
 
+            fading(window, plot.left, plot.right) {
             clipRect(plot.left, 0f, plot.right, size.height) {
             for (i in 0 until count) {
                 val left = origin + slot * i + (slot - used) / 2f
@@ -173,12 +178,16 @@ public fun BarChart(
             }
 
             }
+            }
             goal?.let { drawGoal(it, scale, plot, colors) }
             annotations.filterIsInstance<ChartAnnotation.Point>().forEach {
                 val s = it.series
                 val segment = segments.getOrNull(s)?.getOrNull(it.index) ?: return@forEach
                 val dx = if (mode == BarMode.Grouped) -used / 2f + s * (barWidth + gap) + barWidth / 2f else 0f
-                drawCallout(it.label, Offset(middle(it.index) + dx, scale.y(segment.end, plot)), measurer, textStyle, colors, plot)
+                drawCallout(
+                    it.label, Offset(middle(it.index) + dx, scale.y(segment.end, plot)), measurer, textStyle, colors, plot,
+                    onBar = true, downward = segment.end < segment.start,
+                )
             }
             drawWindow(window, plot, colors)
         }

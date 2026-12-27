@@ -59,8 +59,10 @@ public fun BulletChart(
     val strong = MaterialTheme.colorScheme.onSurface
     val reveal by rememberReveal(Unit)
     val shown = morphing(listOf(items.map { it.value }))[0]
-    fun figures(it: Bullet) = valueFormatter(it.value) + if (it.target.isFinite()) " / ${valueFormatter(it.target)}" else ""
-    val description = items.joinToString { "${it.label} ${valueFormatter(it.value)}" + if (it.target.isFinite()) ", target ${valueFormatter(it.target)}" else "" }
+    // A triangle marks a target passed, which otherwise looks much like one missed.
+    fun figures(it: Bullet) = valueFormatter(it.value) +
+        if (it.target.isFinite()) " / ${valueFormatter(it.target)}" + (if (it.value >= it.target) "  ▲" else "") else ""
+    val description = items.joinToString { "${it.label} ${valueFormatter(it.value)}" + if (it.target.isFinite()) ", target ${valueFormatter(it.target)}" + (if (it.value >= it.target) ", reached" else "") else "" }
     val total = if (height != Dp.Unspecified) height else (52 * items.size.coerceAtLeast(1)).dp
 
     Column(modifier) {
@@ -101,7 +103,7 @@ public fun BulletChart(
                 }
                 if (item.target.isFinite()) {
                     val at = x(item.target).coerceIn(2.dp.toPx(), size.width - 2.dp.toPx())
-                    drawLine(strong, Offset(at, trackTop - 2.dp.toPx()), Offset(at, trackTop + thick + 2.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+                    drawLine(strong, Offset(at, trackTop - 1.dp.toPx()), Offset(at, trackTop + thick + 1.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
                 }
             }
         }

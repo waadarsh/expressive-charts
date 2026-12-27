@@ -165,8 +165,16 @@ private fun LineAreaChart(
     val min = all.minOrNull() ?: 0f
     val max = all.maxOrNull() ?: 1f
     // Callouts need a little air above the highest value.
-    val air = if (annotations.isEmpty()) 0f else (max - minOf(min, 0f)) * 0.12f
-    val scale = niceScale(if (area) minOf(0f, min) else min, max + air)
+    val air = when {
+        annotations.isEmpty() -> 0f
+        annotations.any { it is ChartAnnotation.Point } -> (max - minOf(min, 0f)) * 0.25f
+        else -> (max - minOf(min, 0f)) * 0.12f
+    }
+    val low = if (area) minOf(0f, min) else min
+    val ticks = ticksFor(height.value)
+    val tight = niceScale(low, max + air, ticks)
+    // A lowest point sitting on the bottom line would be half a dot on the axis.
+    val scale = if (!area && min != 0f && tight.min == min) niceScale(min - (max - min) * 0.05f, max + air, ticks) else tight
     fun name(i: Int) = labels.getOrElse(i) { "${i + 1}" }
     val description = series.joinToString(". ") { s ->
         "${s.label}: " + s.values.joinToString { valueFormatter(it) }
@@ -184,7 +192,11 @@ private fun LineAreaChart(
     }
 
     Column(modifier) {
-        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label, showLatest, valueFormatter)
+        val latest = viewport?.let {
+            val window = shown()
+            (0 until count).lastOrNull { i -> window.place(across(i)) <= 1.001f && series.first().values.getOrNull(i)?.isFinite() == true }
+        }
+        ChartHeader(series, series.mapIndexed { i, s -> colors.seriesColor(i, s.color) }, labels, selected, goal?.label, showLatest, valueFormatter, latest)
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -204,7 +216,7 @@ private fun LineAreaChart(
             val window = shown()
             val plot = drawFrame(
                 measurer, scale, colors, textStyle, xLabels, slotted = false, format = valueFormatter, xTicks = ticks(window),
-                footer = if (viewport == null) 0f else 16.dp.toPx(),
+                footer = if (viewport == null) 0f else 24.dp.toPx(),
             )
             plotRef.rect = plot
             if (count == 0 || all.isEmpty()) {
@@ -220,6 +232,7 @@ private fun LineAreaChart(
             // Later stacked layers are drawn first so lower ones sit on top of them.
             val order = if (stacked) series.indices.reversed() else series.indices
             val shownTo = plot.left + (plot.right + edge - plot.left) * reveal.coerceIn(0f, 1f)
+            fading(window, plot.left - edge, plot.right + edge) {
             clipRect(if (viewport == null) 0f else plot.left - edge, 0f, shownTo, size.height) {
                 order.forEach { s ->
                     val color = colors.seriesColor(s, series[s].color)
@@ -250,6 +263,7 @@ private fun LineAreaChart(
                         }
                     }
                 }
+            }
             }
 
             goal?.let { drawGoal(it, scale, plot, colors) }
@@ -286,7 +300,7 @@ private fun runs(values: List<Float>): List<List<Int>> {
     return out
 }
 
-private fun linePath(points: List<Offset>, style: LineStyle): Path = Path().apply {
+internal fun linePath(points: List<Offset>, style: LineStyle): Path = Path().apply {
     if (points.isEmpty()) return@apply
     moveTo(points[0].x, points[0].y)
     val tangents = if (style == LineStyle.Smooth) monotoneTangents(points.map { it.y }, points.map { it.x }) else null

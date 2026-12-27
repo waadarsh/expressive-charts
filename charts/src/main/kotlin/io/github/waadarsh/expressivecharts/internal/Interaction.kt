@@ -28,7 +28,7 @@ internal fun Modifier.viewportPointer(
         val down = awaitFirstDown()
         var moving = false
         // Much taller than the bar itself, so a fingertip can find it.
-        val onBar = down.position.y >= size.height - 32.dp.toPx() && viewport.window(count).span < 0.999f
+        val onBar = down.position.y >= size.height - 48.dp.toPx() && viewport.window(count).span < 0.999f
         var travelled = Offset.Zero
         while (true) {
             val event = awaitPointerEvent()

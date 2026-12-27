@@ -106,7 +106,7 @@ The charts and options below from `HorizontalBarChart` onwards, along with `heig
 | `WaterfallChart` | `steps` of `WaterfallStep(label, value, isTotal)` | tap, drag |
 | `FunnelChart` | `stages` of `FunnelStage(label, value)` | tap |
 | `BulletChart` | `items` of `Bullet(label, value, target, max, bands)` | |
-| `RangeBandChart` | `low`, `high`, `line`, `xLabels` | tap, drag |
+| `RangeBandChart` | `low`, `high`, `line`, `xLabels`, `style` | tap, drag |
 | `CalendarHeatmap` | `values` (one per day), `firstRow`, `weekLabel`, `dayLabel`, `cellSize` | tap, scroll |
 
 ```kotlin

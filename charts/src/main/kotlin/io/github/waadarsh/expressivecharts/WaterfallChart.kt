@@ -53,7 +53,7 @@ public fun WaterfallChart(
     val low = minOf(0f, ends.minOrNull() ?: 0f)
     val high = maxOf(0f, ends.maxOrNull() ?: 1f)
     // Room for the value above the tallest bar.
-    val scale = niceScale(low, high + (high - low) * 0.12f)
+    val scale = niceScale(low, high + (high - low) * 0.12f, ticksFor(height.value))
     fun signed(i: Int): String {
         val b = bars[i]
         if (b.total) return valueFormatter(b.to)
@@ -78,7 +78,7 @@ public fun WaterfallChart(
                     selected = next
                 },
         ) {
-            val plot = drawFrame(measurer, scale, colors, textStyle, steps.map { it.label }, slotted = true, keepAll = true, format = valueFormatter)
+            val plot = drawFrame(measurer, scale, colors, textStyle, steps.map { it.label }, slotted = true, keepAll = true, format = valueFormatter, stagger = true)
             plotRef.rect = plot
             if (steps.isEmpty()) {
                 drawEmpty(measurer, colors, textStyle)

@@ -43,7 +43,7 @@ public fun FunnelChart(
     stages: List<FunnelStage>,
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
-    valueFormatter: (Float) -> String = ::formatValue,
+    valueFormatter: (Float) -> String = ::formatCount,
     height: Dp = Dp.Unspecified,
 ) {
     val measurer = rememberTextMeasurer()
@@ -97,16 +97,23 @@ public fun FunnelChart(
                 val barTop = top + name.size.height + 3.dp.toPx()
                 val thick = (row - name.size.height - 10.dp.toPx()).coerceAtLeast(4.dp.toPx())
                 // Centred, so the narrowing reads as a funnel.
-                val width = (size.width * share(stage.value, largest) * reveal).coerceIn(0f, size.width)
+                // The width stays true. A stage narrower than the bar is tall gets a smaller dot, never an upright sliver.
+                val width = size.width * share(stage.value, largest) * reveal.coerceIn(0f, 1f)
+                drawRoundRect(colors.track.copy(alpha = 0.4f), Offset(0f, barTop), Size(size.width, thick), CornerRadius(thick / 2))
                 if (width > 0f) {
+                    val tall = minOf(thick, width)
                     drawRoundRect(
                         colors.series[0].copy(alpha = alpha),
-                        Offset((size.width - width) / 2, barTop),
-                        Size(width, thick),
-                        CornerRadius(minOf(thick / 2, width / 2)),
+                        Offset((size.width - width) / 2, barTop + (thick - tall) / 2),
+                        Size(width, tall),
+                        CornerRadius(tall / 2),
                     )
                 }
             }
         }
     }
 }
+
+/** Thousands are always shortened, so one column never mixes "12.4k" with "5200". */
+private fun formatCount(v: Float): String =
+    if (v >= 1_000f && v < 10_000f) formatValue(v / 1_000f) + "k" else formatValue(v)

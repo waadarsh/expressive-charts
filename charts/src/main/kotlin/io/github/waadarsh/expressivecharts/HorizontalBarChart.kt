@@ -67,7 +67,10 @@ public fun HorizontalBarChart(
     val low = minOf(0f, ends.minOrNull() ?: 0f)
     val high = maxOf(0f, ends.maxOrNull() ?: 1f).let { if (it - low <= 0f) 1f else it }
     val labels = List(count) { categories.getOrNull(it) ?: "${it + 1}" }
-    fun read(i: Int) = "${labels[i]}: " + series.joinToString { "${it.label} ${valueFormatter(it.values.getOrElse(i) { Float.NaN })}" }
+    fun read(i: Int) = "${labels[i]}: " + series.joinToString {
+        // One series needs no name, and often repeats the unit.
+        (if (series.size > 1) "${it.label} " else "") + valueFormatter(it.values.getOrElse(i) { Float.NaN })
+    }
     val perRow = if (mode == BarMode.Grouped) series.size.coerceAtLeast(1) else 1
     val rowHeight = maxOf(36, 18 * perRow + 14)
     val total = if (height != Dp.Unspecified) height else (rowHeight * count.coerceAtLeast(1)).dp
