@@ -123,7 +123,7 @@ ComboChart(bars = orders, lines = returnRate, categories = months, lineFormatter
 WaterfallChart(listOf(WaterfallStep("Start", 420f), WaterfallStep("Fees", -90f), WaterfallStep("End", isTotal = true)))
 ```
 
-`viewport` works on `LineChart`, `AreaChart`, `BarChart` and `CandlestickChart`. A tap still selects, but a drag scrolls instead of scrubbing.
+`viewport` works on `LineChart`, `AreaChart`, `BarChart` and `CandlestickChart`. A tap still selects, but a drag scrolls instead of scrubbing. When zoomed in, the bar under the axis can be dragged, or tapped to jump.
 
 `LineChart`, `AreaChart` and `BarChart` also take `goal = Goal(value, label)`.
 

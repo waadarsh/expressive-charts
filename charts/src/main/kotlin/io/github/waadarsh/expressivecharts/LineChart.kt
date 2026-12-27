@@ -204,7 +204,7 @@ private fun LineAreaChart(
             val window = shown()
             val plot = drawFrame(
                 measurer, scale, colors, textStyle, xLabels, slotted = false, format = valueFormatter, xTicks = ticks(window),
-                footer = if (viewport == null) 0f else 8.dp.toPx(),
+                footer = if (viewport == null) 0f else 16.dp.toPx(),
             )
             plotRef.rect = plot
             if (count == 0 || all.isEmpty()) {

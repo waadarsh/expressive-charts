@@ -122,7 +122,7 @@ public fun BarChart(
             }
             val plot = drawFrame(
                 measurer, scale, colors, textStyle, labels, slotted = true, keepAll = viewport == null, format = valueFormatter,
-                xTicks = ticks, footer = if (viewport == null) 0f else 8.dp.toPx(),
+                xTicks = ticks, footer = if (viewport == null) 0f else 16.dp.toPx(),
             )
             plotRef.rect = plot
             if (count == 0 || series.isEmpty()) {

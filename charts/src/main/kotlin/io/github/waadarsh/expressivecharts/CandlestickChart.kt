@@ -98,7 +98,7 @@ public fun CandlestickChart(
         }
         val plot = drawFrame(
             measurer, scale, colors, textStyle, valid.map { it.label }, slotted = true, xTicks = ticks,
-            footer = if (viewport == null) 0f else 8.dp.toPx(),
+            footer = if (viewport == null) 0f else 16.dp.toPx(),
         )
         plotRef.rect = plot
         if (valid.isEmpty()) return@Canvas

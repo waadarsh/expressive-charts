@@ -8,12 +8,14 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.ChartViewport
 import kotlin.math.abs
 
 /**
- * Pinch zooms, a sideways drag scrolls and a tap selects. A vertical drag is left alone, so a
- * chart inside a scrolling page does not trap it.
+ * Pinch zooms, a sideways drag scrolls and a tap selects. The scroll bar along the bottom can be
+ * dragged, or tapped to jump. A vertical drag is left alone, so a chart inside a scrolling page
+ * does not trap it.
  */
 internal fun Modifier.viewportPointer(
     key: Any?,
@@ -25,12 +27,23 @@ internal fun Modifier.viewportPointer(
     awaitEachGesture {
         val down = awaitFirstDown()
         var moving = false
+        // Much taller than the bar itself, so a fingertip can find it.
+        val onBar = down.position.y >= size.height - 32.dp.toPx() && viewport.window(count).span < 0.999f
         var travelled = Offset.Zero
         while (true) {
             val event = awaitPointerEvent()
             val fingers = event.changes.count { it.pressed }
             if (fingers == 0) {
-                if (!moving && travelled.getDistance() <= viewConfiguration.touchSlop) onTap(down.position)
+                if (!moving && travelled.getDistance() <= viewConfiguration.touchSlop) {
+                    val width = plot.rect.width
+                    if (onBar && width > 0f) {
+                        val now = viewport.window(count)
+                        val target = (down.position.x - plot.rect.left) / width
+                        viewport.pan(count, (target - (now.start + now.span / 2)) / now.span)
+                    } else {
+                        onTap(down.position)
+                    }
+                }
                 break
             }
             val width = plot.rect.width
@@ -50,7 +63,10 @@ internal fun Modifier.viewportPointer(
                     val focus = (event.calculateCentroid().x - plot.rect.left) / width
                     viewport.zoom(count, event.calculateZoom(), focus)
                 }
-                viewport.pan(count, -pan.x / width)
+                // The bar follows the finger, while dragged data moves against it.
+                // pan() counts in window widths.
+                val delta = if (onBar && fingers == 1) pan.x / width / viewport.window(count).span else -pan.x / width
+                viewport.pan(count, delta)
                 event.changes.forEach { it.consume() }
             }
         }

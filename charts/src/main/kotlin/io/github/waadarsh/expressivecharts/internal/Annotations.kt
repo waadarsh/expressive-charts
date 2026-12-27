@@ -65,8 +65,12 @@ internal fun describe(annotations: List<ChartAnnotation>, name: (Int) -> String)
 /** A thin track under a scrollable plot showing which part is on screen. */
 internal fun DrawScope.drawWindow(window: Window, plot: Rect, colors: ChartColors) {
     if (window.span >= 0.999f) return
-    val h = 4.dp.toPx()
-    val y = size.height - h
-    drawRoundRect(colors.track, Offset(plot.left, y), Size(plot.width, h), CornerRadius(h / 2))
-    drawRoundRect(colors.series[0], Offset(plot.left + plot.width * window.start, y), Size(plot.width * window.span, h), CornerRadius(h / 2))
+    val rail = 4.dp.toPx()
+    val thumb = 10.dp.toPx()
+    val middle = size.height - thumb / 2
+    drawRoundRect(colors.track, Offset(plot.left, middle - rail / 2), Size(plot.width, rail), CornerRadius(rail / 2))
+    // Thicker than its rail, so it reads as something to grab.
+    val width = (plot.width * window.span).coerceAtLeast(24.dp.toPx())
+    val x = (plot.left + plot.width * window.start).coerceAtMost(plot.right - width)
+    drawRoundRect(colors.series[0], Offset(x, middle - thumb / 2), Size(width, thumb), CornerRadius(thumb / 2))
 }
