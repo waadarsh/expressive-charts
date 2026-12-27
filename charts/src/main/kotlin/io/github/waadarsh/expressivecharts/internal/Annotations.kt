@@ -104,21 +104,28 @@ internal fun DrawScope.drawWindow(window: Window, plot: Rect, colors: ChartColor
  * Draws [marks], fading them out at any edge where more data lies beyond, so a half-cut dot or
  * candle reads as scrolled away rather than broken.
  */
-internal fun DrawScope.fading(window: Window, left: Float, right: Float, marks: DrawScope.() -> Unit) {
+internal fun DrawScope.fading(
+    window: Window,
+    left: Float,
+    right: Float,
+    /** For bars and candles: how many there are, so whole ones are left solid. */
+    slots: Int? = null,
+    marks: DrawScope.() -> Unit,
+) {
     if (window.span >= 0.999f) {
         marks()
         return
     }
     drawContext.canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint())
     marks()
-    val fade = 12.dp.toPx()
-    if (window.start > 0.001f) {
+    val fade = 8.dp.toPx()
+    if (window.start > 0.001f && (slots == null || cutsMark(window.start * slots))) {
         drawRect(
             Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = left, endX = left + fade),
             Offset(left, 0f), Size(fade, size.height), blendMode = BlendMode.DstIn,
         )
     }
-    if (window.start + window.span < 0.999f) {
+    if (window.start + window.span < 0.999f && (slots == null || cutsMark((window.start + window.span) * slots))) {
         drawRect(
             Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = right - fade, endX = right),
             Offset(right - fade, 0f), Size(fade, size.height), blendMode = BlendMode.DstIn,

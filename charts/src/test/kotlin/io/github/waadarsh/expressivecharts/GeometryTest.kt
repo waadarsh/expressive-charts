@@ -1,5 +1,7 @@
 package io.github.waadarsh.expressivecharts
 
+import org.junit.Assert.assertFalse
+import io.github.waadarsh.expressivecharts.internal.cutsMark
 import org.junit.Assert.assertTrue
 import io.github.waadarsh.expressivecharts.internal.readable
 import io.github.waadarsh.expressivecharts.internal.ticksFor
@@ -86,5 +88,11 @@ class GeometryTest {
         val ink = readable(pale, Color.White, Color.Black)
         assertTrue((1.05f / (ink.luminance() + 0.05f)) >= 4.5f)
         assertEquals(Color.Black, readable(Color.Black, Color.White, Color.Black))
+    }
+
+    @Test fun onlySlicedMarksAreFaded() {
+        assertFalse(cutsMark(33f))
+        assertFalse(cutsMark(32.999f))
+        assertTrue(cutsMark(33.5f))
     }
 }

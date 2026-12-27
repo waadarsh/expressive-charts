@@ -75,7 +75,7 @@ internal fun DrawScope.drawFrame(
                 val pivot = Offset(x, top)
                 rotate(-45f, pivot) { drawText(label, topLeft = Offset(x - label.size.width, top - label.size.height / 2)) }
             } else {
-                val row = if (categories.staggered && i % 2 == 1) label.size.height.toFloat() else 0f
+                val row = if (categories.staggered && i % 2 == 1) label.size.height + 4.dp.toPx() else 0f
                 val start = (x - label.size.width / 2).coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
                 drawText(label, topLeft = Offset(start, top + row))
             }
@@ -142,7 +142,7 @@ private fun DrawScope.fitCategories(
 
     // Each row only has to clear the names two slots away.
     if (stagger && single.all { it.size.width <= slot * 2 - 4.dp.toPx() }) {
-        return CategoryLabels(single, false, line * 2f, staggered = true)
+        return CategoryLabels(single, false, line * 2f + 4.dp.toPx(), staggered = true)
     }
 
     if (slot < line * 1.4f) return null

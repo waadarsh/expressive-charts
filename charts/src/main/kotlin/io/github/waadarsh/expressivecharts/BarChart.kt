@@ -144,7 +144,7 @@ public fun BarChart(
             val barWidth = ((group - gap * (perSlot - 1)) / perSlot).coerceIn(1f, 40.dp.toPx())
             val used = barWidth * perSlot + gap * (perSlot - 1)
 
-            fading(window, plot.left, plot.right) {
+            fading(window, plot.left, plot.right, count) {
             clipRect(plot.left, 0f, plot.right, size.height) {
             for (i in 0 until count) {
                 val left = origin + slot * i + (slot - used) / 2f

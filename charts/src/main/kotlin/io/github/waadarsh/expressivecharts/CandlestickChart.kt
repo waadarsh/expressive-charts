@@ -104,7 +104,7 @@ public fun CandlestickChart(
         if (valid.isEmpty()) return@Canvas
         val slot = plot.width / valid.size / window.span
         val width = minOf(slot * 0.66f, 24.dp.toPx())
-        fading(window, plot.left, plot.right) {
+        fading(window, plot.left, plot.right, valid.size) {
         clipRect(plot.left, 0f, plot.right, size.height) {
         valid.forEachIndexed { i, c ->
             val x = plot.left + slot * (i + 0.5f - window.start * valid.size)

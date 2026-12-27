@@ -24,6 +24,15 @@ internal fun Window.zoomed(factor: Float, focus: Float, minSpan: Float): Window 
 /** Moves by [delta] window widths. */
 internal fun Window.panned(delta: Float): Window = window(start + delta * span, span, span)
 
+/**
+ * True when an edge [at] items into the series slices through a bar or candle. Each one fills
+ * about the middle two thirds of its slot.
+ */
+internal fun cutsMark(at: Float): Boolean {
+    val within = at - kotlin.math.floor(at)
+    return within > 0.17f && within < 0.83f
+}
+
 /** One floating bar of a waterfall. */
 internal data class WaterfallBar(val from: Float, val to: Float, val total: Boolean)
 
