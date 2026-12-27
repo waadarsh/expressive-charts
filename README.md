@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="Expressive Charts logo" width="96" height="96"></p>
+
 # Expressive Charts
 
 Charts for Jetpack Compose in the style of **Material 3 Expressive**: rounded and wavy forms, shape-library markers, springy entrances and dynamic colour.
