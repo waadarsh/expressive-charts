@@ -213,7 +213,7 @@ private fun LineAreaChart(
             }
             fun x(i: Int) = plot.left + plot.width * window.place(across(i))
             // Half a marker may hang over the edge; anything scrolled further away is cut off.
-            val edge = 8.dp.toPx()
+            val edge = 5.dp.toPx()
             val half = plot.width / (count - 1).coerceAtLeast(1) / window.span / 2
             drawRanges(annotations, measurer, textStyle, colors, plot, { x(it.coerceIn(0, count - 1)) - half }, { x(it.coerceIn(0, count - 1)) + half })
 

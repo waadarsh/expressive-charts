@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,15 +80,24 @@ public fun CalendarHeatmap(
                 }
             }
             // reverseScrolling starts the view at the latest week.
-            Row(Modifier.horizontalScroll(rememberScrollState(), reverseScrolling = true)) {
+            Row(
+                Modifier
+                    // Whole weeks only, so no column is cut in half at the edge.
+                    .layout { measurable, constraints ->
+                        val cell = cellSize.roundToPx().coerceAtLeast(1)
+                        val width = (constraints.maxWidth / cell * cell).coerceAtLeast(0)
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = width))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
+                    .horizontalScroll(rememberScrollState(), reverseScrolling = true),
+            ) {
                 Canvas(
                     Modifier
                         .size(cellSize * weeks.coerceAtLeast(1), gridHeight)
                         .semantics { contentDescription = "Calendar heatmap of ${values.size} days, up to ${valueFormatter(largest)}." }
                         .stepThrough(values.size, selected, ::read) { selected = it }
-                        .chartPointer(values) { p, isTap ->
+                        .chartPointer(values, drag = false) { p, _ ->
                             // Taps only: a drag here scrolls the weeks.
-                            if (!isTap) return@chartPointer
                             val week = (p.x / cellSize.toPx()).toInt()
                             val row = ((p.y - header.toPx()) / cellSize.toPx()).toInt()
                             val index = week * 7 + row - firstRow.coerceIn(0, 6)

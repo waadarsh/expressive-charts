@@ -72,8 +72,8 @@ public fun FunnelChart(
                     contentDescription = "Funnel chart. " + stages.joinToString { "${it.label} ${valueFormatter(it.value)}" }
                 }
                 .stepThrough(stages.size, selected, ::read) { selected = it }
-                .chartPointer(stages) { p, isTap ->
-                    if (!isTap || stages.isEmpty()) return@chartPointer
+                .chartPointer(stages, drag = false) { p, _ ->
+                    if (stages.isEmpty()) return@chartPointer
                     val next = toggled(selected, (p.y / (size.height.toFloat() / stages.size)).toInt().coerceIn(0, stages.lastIndex), true)
                     haptics.tickOnChange(selected, next)
                     selected = next

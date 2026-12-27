@@ -73,13 +73,14 @@ public fun ComboChart(
         ChartLegend(
             all.mapIndexed { i, s ->
                 val side = if (i < bars.size) "left" else "right"
-                val value = selected?.takeIf { it < count }?.let { values(it)[i] } ?: s.label
-                "$value ($side)"
+                val at = selected?.takeIf { it < count }
+                val value = at?.let { values(it)[i] } ?: s.label
+                // The category leads the first entry, as on the line chart.
+                (if (at != null && i == 0) "${labels[at]} · " else "") + value + if (at == null) " ($side)" else ""
             },
             shades,
-            Modifier.padding(bottom = 4.dp),
+            Modifier.padding(bottom = 8.dp),
         )
-        Readout(selected?.let { labels.getOrNull(it) })
         Canvas(
             Modifier
                 .fillMaxWidth()

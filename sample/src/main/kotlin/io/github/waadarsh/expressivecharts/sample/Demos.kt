@@ -118,7 +118,7 @@ val demos: List<Demo> = listOf(
     Demo("zoom-bar", "Zoom and scroll · bars") {
         BarChart(
             listOf(ChartSeries("Steps (k)", List(45) { 4f + (it * 37 % 11) })),
-            List(45) { "${it + 1}" },
+            List(45) { "D${it + 1}" },
             viewport = rememberChartViewport(visibleItems = 12),
             showLatest = true,
         )
@@ -147,11 +147,11 @@ val demos: List<Demo> = listOf(
         )
     },
     Demo("hbar-grouped", "Horizontal bars · grouped") {
-        HorizontalBarChart(sales, months.take(4) + months.drop(4))
+        HorizontalBarChart(sales, months)
     },
     Demo("hbar-stacked", "Horizontal bars · stacked and negative") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            HorizontalBarChart(sales, months.take(3), mode = BarMode.Stacked)
+            HorizontalBarChart(sales, months, mode = BarMode.Stacked)
             HorizontalBarChart(listOf(ChartSeries("Change", listOf(24f, -12f, 8f, -5f))), listOf("North", "South", "East", "West"))
         }
     },
@@ -160,7 +160,7 @@ val demos: List<Demo> = listOf(
             bars = listOf(ChartSeries("Orders", listOf(120f, 180f, 150f, 240f, 210f, 300f))),
             lines = listOf(ChartSeries("Return rate", listOf(4.2f, 3.8f, 4.6f, 3.1f, 3.4f, 2.6f))),
             categories = months,
-            lineFormatter = { "%.0f%%".format(it) },
+            lineFormatter = { "%.1f".format(it).removeSuffix(".0") + "%" },
         )
     },
     Demo("waterfall", "Waterfall") {

@@ -37,16 +37,23 @@ import io.github.waadarsh.expressivecharts.ExpressiveChartDefaults
 import androidx.compose.ui.graphics.asComposePath
 import kotlin.math.roundToInt
 
-/** Reports the position of a tap or a horizontal drag, leaving vertical scrolling to the parent. */
-internal fun Modifier.chartPointer(key: Any?, onPoint: PointerInputScope.(position: Offset, isTap: Boolean) -> Unit): Modifier = this
+/**
+ * Reports the position of a tap or a horizontal drag, leaving vertical scrolling to the parent.
+ * With [drag] false only taps are taken, so horizontal drags reach the parent too.
+ */
+internal fun Modifier.chartPointer(
+    key: Any?,
+    drag: Boolean = true,
+    onPoint: PointerInputScope.(position: Offset, isTap: Boolean) -> Unit,
+): Modifier = this
     .pointerInput(key) {
         awaitEachGesture {
             awaitFirstDown()
             waitForUpOrCancellation()?.let { this@pointerInput.onPoint(it.position, true) }
         }
     }
-    .pointerInput(key) {
-        detectHorizontalDragGestures { change, _ -> this@pointerInput.onPoint(change.position, false) }
+    .pointerInput(key, drag) {
+        if (drag) detectHorizontalDragGestures { change, _ -> this@pointerInput.onPoint(change.position, false) }
     }
 
 /** The plot area of the last draw, read back by hit testing. */

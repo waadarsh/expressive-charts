@@ -83,9 +83,9 @@ public fun HorizontalBarChart(
                 .height(total)
                 .semantics { contentDescription = "Horizontal bar chart. " + List(count, ::read).joinToString(". ") }
                 .stepThrough(count, selected, ::read) { selected = it }
-                .chartPointer(Triple(series, mode, categories)) { p, isTap ->
-                    // Taps only: a drag here is the page scrolling.
-                    if (!isTap || count == 0) return@chartPointer
+                .chartPointer(Triple(series, mode, categories), drag = false) { p, _ ->
+                    // Taps only: drags belong to the page around the chart.
+                    if (count == 0) return@chartPointer
                     val next = toggled(selected, (p.y / (size.height.toFloat() / count)).toInt().coerceIn(0, count - 1), true)
                     if (next != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     selected = next
