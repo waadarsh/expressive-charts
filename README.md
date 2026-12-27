@@ -57,7 +57,7 @@ The library is on Maven Central:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("io.github.waadarsh:expressive-charts:0.1.0")
+    implementation("io.github.waadarsh:expressive-charts:0.2.0")
 }
 ```
 
@@ -82,7 +82,7 @@ BarChart(series = sales, categories = months, mode = BarMode.Stacked)
 
 Every composable takes a `modifier` and `colors`. Plots are 220 dp tall (`ExpressiveChartDefaults.Height`) unless you pass `height`; legends and readouts add to that. Horizontal bar, funnel and bullet charts grow with their rows, and the calendar heatmap is sized by `cellSize`.
 
-The charts and options below from `HorizontalBarChart` onwards, along with `height`, `viewport`, `annotations` and `LineStyle.Step`, are not in the 0.1.0 release yet.
+The charts and options below from `HorizontalBarChart` onwards, along with `height`, `viewport`, `annotations` and `LineStyle.Step`, arrived in 0.2.0.
 
 | Composable | Main parameters | Touch |
 |---|---|---|
