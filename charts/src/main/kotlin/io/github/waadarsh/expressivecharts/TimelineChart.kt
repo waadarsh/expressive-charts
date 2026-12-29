@@ -36,7 +36,12 @@ public fun TimelineChart(
     formatTick: (Float) -> String = ::formatValue,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Rows, modifier, height)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(spans)

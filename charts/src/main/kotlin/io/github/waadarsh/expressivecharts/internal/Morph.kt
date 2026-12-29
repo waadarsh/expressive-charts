@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts.internal
 
+import io.github.waadarsh.expressivecharts.LocalChartAnimations
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
@@ -26,6 +27,12 @@ private class Transition(initial: List<List<Float>>) {
 internal fun morphing(target: List<List<Float>>): List<List<Float>> {
     val spec = defaultSpatial()
     val state = remember { Transition(target) }
+    if (!LocalChartAnimations.current) {
+        state.from = target
+        state.to = target
+        state.rewound = true
+        return target
+    }
     if (target != state.to) {
             // Capture what is visible now, so an interrupted animation continues without a jump.
             state.from = state.current()

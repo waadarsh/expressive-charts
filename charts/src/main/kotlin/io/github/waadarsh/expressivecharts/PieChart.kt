@@ -59,7 +59,12 @@ public fun PieChart(
     centerValue: String? = null,
     centerLabel: String? = null,
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(if (holeFraction > 0f) SkeletonKind.Donut else SkeletonKind.Pie, modifier, height, SkeletonHeader.Key)
+        return
+    }
     val reveal by rememberReveal(Unit)
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
     val lift by animateFloatAsState(if (selected == null) 0f else 1f, fastSpatial(), label = "lift")
@@ -164,6 +169,11 @@ public fun DonutChart(
     centerValue: String? = null,
     centerLabel: String? = null,
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        PieChart(entries, modifier, holeFraction, colors, valueFormatter, centerValue, centerLabel, height, loading = true)
+        return
+    }
     PieChart(entries, modifier, holeFraction, colors, valueFormatter, centerValue, centerLabel, height)
 }

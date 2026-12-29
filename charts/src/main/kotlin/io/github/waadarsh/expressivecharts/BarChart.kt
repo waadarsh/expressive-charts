@@ -57,7 +57,12 @@ public fun BarChart(
     height: Dp = ExpressiveChartDefaults.Height,
     viewport: ChartViewport? = null,
     annotations: List<ChartAnnotation> = emptyList(),
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Bars, modifier, height, if (series.size > 1) SkeletonHeader.Legend else SkeletonHeader.Headline)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(mode)

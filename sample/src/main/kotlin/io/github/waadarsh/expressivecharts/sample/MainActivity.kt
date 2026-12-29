@@ -1,5 +1,14 @@
 package io.github.waadarsh.expressivecharts.sample
 
+import io.github.waadarsh.expressivecharts.LocalChartAnimations
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -40,6 +49,7 @@ class MainActivity : ComponentActivity() {
         val only = intent.getStringExtra("chart")
         // `--es theme light|dark` overrides the system setting.
         val theme = intent.getStringExtra("theme")
+        val motion = intent.getStringExtra("motion")
         setContent {
             val dark = theme?.let { it == "dark" } ?: isSystemInDarkTheme()
             val context = LocalContext.current
@@ -48,13 +58,17 @@ class MainActivity : ComponentActivity() {
                 dark -> darkColorScheme()
                 else -> lightColorScheme()
             }
-            MaterialExpressiveTheme(colorScheme = scheme) { Gallery(only) }
+            // `--es motion off` starts with animations off.
+            var animate by rememberSaveable { mutableStateOf(motion != "off") }
+            MaterialExpressiveTheme(colorScheme = scheme) {
+                CompositionLocalProvider(LocalChartAnimations provides animate) { Gallery(only, animate) { animate = it } }
+            }
         }
     }
 }
 
 @Composable
-private fun Gallery(only: String?) {
+private fun Gallery(only: String?, animate: Boolean, onAnimate: (Boolean) -> Unit) {
     Scaffold { insets ->
         val shown = demos.filter { only == null || it.id == only }
         LazyColumn(
@@ -62,6 +76,14 @@ private fun Gallery(only: String?) {
             contentPadding = PaddingValues(16.dp, insets.calculateTopPadding() + 8.dp, 16.dp, insets.calculateBottomPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (only == null) {
+                item(key = "motion") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Animations", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(animate, onAnimate)
+                    }
+                }
+            }
             items(shown, key = { it.id }) { demo ->
                 Card(
                     Modifier.fillMaxWidth(),

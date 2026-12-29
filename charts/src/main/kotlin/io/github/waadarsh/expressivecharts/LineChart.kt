@@ -70,7 +70,12 @@ public fun LineChart(
     height: Dp = ExpressiveChartDefaults.Height,
     viewport: ChartViewport? = null,
     annotations: List<ChartAnnotation> = emptyList(),
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Line, modifier, height, if (series.size > 1) SkeletonHeader.Legend else SkeletonHeader.Headline)
+        return
+    }
     LineAreaChart(series, modifier, xLabels, style, showMarkers, colors, area = false, stacked = false, goal = goal, xValues, xFormatter, showLatest, valueFormatter, height, viewport, annotations)
 }
 
@@ -102,7 +107,12 @@ public fun AreaChart(
     height: Dp = ExpressiveChartDefaults.Height,
     viewport: ChartViewport? = null,
     annotations: List<ChartAnnotation> = emptyList(),
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Line, modifier, height, if (series.size > 1) SkeletonHeader.Legend else SkeletonHeader.Headline)
+        return
+    }
     LineAreaChart(series, modifier, xLabels, style, false, colors, area = true, stacked = stacked, goal = goal, xValues, xFormatter, showLatest, valueFormatter, height, viewport, annotations)
 }
 

@@ -40,6 +40,80 @@ Tap or drag to read values. They appear above the plot, never over the data: a l
 | **Box plot** | **Candlestick** | **Histogram** |
 | ![Selected box](docs/screenshots/tap-box.png) | ![Selected candle](docs/screenshots/tap-candlestick.png) | ![Selected bin](docs/screenshots/tap-histogram.png) |
 
+## Components
+
+Added after 0.2.0, so they need the next release or a build from source.
+
+| Composable | Main parameters | Touch |
+|---|---|---|
+| `DataTable<T>` | `items`, `columns` of `TableColumn` (`numeric`, `dataBar`, `higherIsBetter`, `format`), `sort`, `onSortChange` | tap a header to sort, scroll sideways |
+| `StatGroup` | `items` of `Stat(label, value, deltaText, direction, higherIsBetter, comparedTo, trend)`, `columns` | |
+| `CompareSlider` | `beforeData`, `afterData`, `labels`, `yRange`, `goal`, `position` | drag the handle, tap bars |
+| `RollingNumber` | `value`, `style` | |
+| `CountdownDisplay` | `remaining`, `format` | |
+| `ChartSkeleton` | `Line`, `Bar`, `Donut`, `MetricTile` | |
+| `EventTimeline` | `events` of `TimelineEvent(time, title, detail, shape, color, state)` | |
+| `Stepper` | `steps` of `Step`, `currentStepIndex`, `orientation`, `onStepClick` | tap a marker |
+| `Rating` | `value`, `onValueChange`, `max`, `shape` (`Star`, `Heart`, `Sunny`, `Cookie`), `allowHalfSteps` | tap, drag |
+| `StatusDot` / `StatusRow` | `status` (`Live`, `Ok`, `Warn`, `Error`, `Off`) | |
+
+| Data table | Stats | Compare slider |
+|---|---|---|
+| ![Data table](docs/screenshots/table.png) | ![Stats](docs/screenshots/stats.png) | ![Compare slider](docs/screenshots/compare.png) |
+| **Rolling numbers** | **Loading** | **Event timeline** |
+| ![Rolling numbers and countdown](docs/screenshots/rolling.png) | ![Loading skeletons](docs/screenshots/skeleton.png) | ![Event timeline](docs/screenshots/events.png) |
+| **Stepper** | **Rating** | **Status and badges** |
+| ![Stepper](docs/screenshots/stepper.png) | ![Rating](docs/screenshots/rating.png) | ![Status and badges](docs/screenshots/status.png) |
+
+```kotlin
+DataTable(
+    items = products,
+    columns = listOf(
+        TableColumn("Product") { it.name },
+        TableColumn("Revenue", numeric = true, dataBar = true, format = { "${it / 1000}k" }) { it.revenue },
+        TableColumn("Change", numeric = true, higherIsBetter = true) { it.changePct },   // written "+12%"
+    ),
+    sort = sort,
+    onSortChange = { sort = it },
+)
+
+StatGroup(listOf(Stat("Return rate", "2.4%", "−0.6 pt", TrendDirection.Down, higherIsBetter = false, comparedTo = "vs Nov")))
+
+CompareSlider(novSteps, decSteps, days, beforeLabel = "Nov", afterLabel = "Dec", yRange = 0f..15f, goal = Goal(10f, "Goal 10k"))
+
+RollingNumber("2,045")
+CountdownDisplay(4.minutes + 59.seconds)          // shows what you pass; you do the counting
+
+EventTimeline(listOf(TimelineEvent("09:52", "Arriving", "4 km to go", state = EventState.Current)))
+Stepper(listOf(Step("Account"), Step("Data", "2 files"), Step("Share")), currentStepIndex = 1, onStepClick = { current = it })
+Rating(4.5f, onValueChange = { rating = it }, allowHalfSteps = true)
+
+StatusRow("API", "Live, 42 ms", Status.Live)
+MetricTile("Alerts", "Needs a look", badgeCount = 3)   // for icon badges use Material 3's BadgedBox and Badge
+```
+
+### Loading
+
+Every chart, `Sparkline` and `MetricTile` take `loading = true`, which shows a shimmering placeholder where the chart will be. `ChartSkeleton` gives the same placeholders on their own, and `Modifier.skeleton(visible, shape)` turns anything else into one.
+
+```kotlin
+LineChart(series, xLabels = months, loading = data == null)
+```
+
+### Turning animations off
+
+```kotlin
+CompositionLocalProvider(LocalChartAnimations provides false) {
+    // Nothing in the library moves in here: no entrances, sliding, rolling, shimmer or pulse.
+}
+```
+
+The system's "remove animations" accessibility setting is honoured either way.
+
+### Large text
+
+At a font scale of 1.5 and up, `StatGroup` becomes one column and `EventTimeline` puts each time above its title. `Stepper` stacks from 1.3, or sooner if a title would not fit. `RollingNumber` and `CountdownDisplay` stop growing at 1.4 times their size. `DataTable` scrolls sideways.
+
 ## Design notes
 
 Google publishes no Material 3 Expressive chart guide that I could find, so these choices borrow from the nearest sources:
@@ -222,13 +296,13 @@ JDK 21, Android SDK with platform 37.1.
 ./gradlew :sample:installDebug
 ```
 
-`sample/` is a gallery of every chart. To open a single one:
+`sample/` is a gallery of every chart and component, with a switch for animations (`--es motion off` starts without them). To open a single one:
 
 ```sh
 adb shell am start -n io.github.waadarsh.expressivecharts.sample/.MainActivity --es chart donut
 ```
 
-The unit tests cover the maths (scales, interpolation, stacking, slices, bins, quartiles). There are no UI or screenshot tests.
+The unit tests cover the maths (scales, interpolation, stacking, slices, bins, quartiles). They also cover the components' rules, such as sorting, signs, countdown text and rating positions. There are no UI or screenshot tests.
 
 ## Licence
 

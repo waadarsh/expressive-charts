@@ -57,7 +57,12 @@ public fun CalendarHeatmap(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     valueFormatter: (Float) -> String = ::formatValue,
     cellSize: Dp = 18.dp,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Grid, modifier, 18.dp + cellSize * 7, SkeletonHeader.Readout, SkeletonHeader.Key)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall
     var selected by remember(values) { mutableStateOf<Int?>(null) }

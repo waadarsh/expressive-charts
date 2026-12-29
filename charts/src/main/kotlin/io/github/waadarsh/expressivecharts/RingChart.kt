@@ -61,10 +61,15 @@ public fun RingChart(
     animateWave: Boolean = false,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Donut, modifier, height, SkeletonHeader.Key)
+        return
+    }
     val reveal by rememberReveal(Unit)
     val shown = morphing(listOf(rings.map { it.progress.clean() }))[0]
-    val phase by rememberPhase(wavy && animateWave)
+    val phase by rememberPhase(wavy && animateWave && LocalChartAnimations.current)
     val description = rings.joinToString { "${it.label} ${(it.progress.clean() * 100).roundToInt()} percent" }
 
     Column(modifier) {
@@ -108,12 +113,17 @@ public fun GaugeChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     unit: String = "",
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Gauge, modifier, height)
+        return
+    }
     val span = range.endInclusive - range.start
     val target = if (span > 0f) ((value - range.start) / span).clean() else 0f
     val reveal by rememberReveal(Unit)
     val shown by animateFloatAsState(target, defaultSpatial(), label = "value")
-    val phase by rememberPhase(wavy && animateWave)
+    val phase by rememberPhase(wavy && animateWave && LocalChartAnimations.current)
     Box(
         modifier
             .fillMaxWidth()

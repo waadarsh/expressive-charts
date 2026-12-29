@@ -53,7 +53,12 @@ public fun BulletChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     valueFormatter: (Float) -> String = ::formatValue,
     height: Dp = Dp.Unspecified,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Rows, modifier, if (height != Dp.Unspecified) height else (52 * items.size.coerceAtLeast(3)).dp)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val strong = MaterialTheme.colorScheme.onSurface

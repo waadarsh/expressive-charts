@@ -44,7 +44,12 @@ public fun ComboChart(
     lineFormatter: (Float) -> String = ::formatValue,
     annotations: List<ChartAnnotation> = emptyList(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Bars, modifier, height, SkeletonHeader.Key)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(Unit)

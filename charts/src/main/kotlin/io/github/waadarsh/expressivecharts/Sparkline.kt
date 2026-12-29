@@ -23,7 +23,12 @@ public fun Sparkline(
     values: List<Float>,
     modifier: Modifier = Modifier,
     color: Color = ExpressiveChartDefaults.colors().seriesColor(0),
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        SkeletonPlot(SkeletonKind.Line, modifier.fillMaxWidth().height(40.dp))
+        return
+    }
     val clean = values.filter { it.isFinite() }
     val shown = morphing(listOf(clean)).first()
     val description = if (clean.isEmpty()) "No data" else "Trend from ${formatValue(clean.first())} to ${formatValue(clean.last())}"

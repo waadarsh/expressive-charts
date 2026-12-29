@@ -1,5 +1,10 @@
 package io.github.waadarsh.expressivecharts
 
+import io.github.waadarsh.expressivecharts.internal.badgeText
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Badge
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import io.github.waadarsh.expressivecharts.internal.motion
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -51,6 +56,8 @@ public enum class MetricIndicator {
  *
  * @param progress 0 to 1, or null for a plain tile.
  * @param icon drawn in a circle at the start.
+ * @param badgeCount a Material 3 badge at the top corner; nothing for null or zero.
+ * @param loading show a placeholder of the same shape instead.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,13 +68,21 @@ public fun MetricTile(
     progress: Float? = null,
     color: Color = MaterialTheme.colorScheme.primary,
     indicator: MetricIndicator = MetricIndicator.Fill,
+    badgeCount: Int? = null,
+    loading: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
 ) {
+    if (loading) {
+        ChartSkeleton.MetricTile(modifier)
+        return
+    }
     val target = progress?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    val shown by animateFloatAsState(target, spring(0.75f, 120f), label = "progress")
-    val description = "$label $value" + if (progress != null) ", ${(target * 100).roundToInt()} percent of goal" else ""
+    val shown by animateFloatAsState(target, motion(spring(0.75f, 120f)), label = "progress")
+    val badge = badgeCount?.let(::badgeText)
+    val description = "$label $value" + (if (badge != null) ", $badge new" else "") + if (progress != null) ", ${(target * 100).roundToInt()} percent of goal" else ""
+    val tile: @Composable (Modifier) -> Unit = { outer ->
     Row(
-        modifier
+        outer
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(if (indicator == MetricIndicator.Fill) CircleShape else MaterialTheme.shapes.extraLarge)
@@ -101,8 +116,19 @@ public fun MetricTile(
                     progress = { shown.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     color = color,
+                    waveSpeed = if (LocalChartAnimations.current) WavyProgressIndicatorDefaults.LinearDeterminateWavelength else 0.dp,
                 )
             }
+        }
+    }
+    }
+    if (badge == null) {
+        tile(modifier)
+    } else {
+        Box(modifier) {
+            tile(Modifier)
+            // Set in from the corner, where the pill shape has already curved away.
+            Badge(Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = (-4).dp)) { Text(badge) }
         }
     }
 }

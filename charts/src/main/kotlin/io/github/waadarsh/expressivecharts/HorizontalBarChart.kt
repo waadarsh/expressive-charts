@@ -47,7 +47,17 @@ public fun HorizontalBarChart(
     valueFormatter: (Float) -> String = ::formatValue,
     barColor: (series: Int, category: Int) -> Color = { _, _ -> Color.Unspecified },
     height: Dp = Dp.Unspecified,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        val tall = if (height != Dp.Unspecified) height else (48 * categories.size.coerceAtLeast(3)).dp
+        if (series.size > 1) {
+            LoadingChart(SkeletonKind.Rows, modifier, tall, SkeletonHeader.Key, SkeletonHeader.Readout)
+        } else {
+            LoadingChart(SkeletonKind.Rows, modifier, tall, SkeletonHeader.Readout)
+        }
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(mode)

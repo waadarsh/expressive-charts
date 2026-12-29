@@ -36,7 +36,16 @@ public fun RadarChart(
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        if (series.size > 1) {
+            LoadingChart(SkeletonKind.Radar, modifier, height, SkeletonHeader.Key)
+        } else {
+            LoadingChart(SkeletonKind.Radar, modifier, height)
+        }
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(Unit)

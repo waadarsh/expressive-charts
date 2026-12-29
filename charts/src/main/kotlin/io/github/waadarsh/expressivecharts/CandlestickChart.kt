@@ -43,7 +43,12 @@ public fun CandlestickChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
     viewport: ChartViewport? = null,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Bars, modifier, height, SkeletonHeader.Readout)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(candles)

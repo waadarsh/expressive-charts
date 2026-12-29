@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun Readout(text: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 28.dp), contentAlignment = Alignment.CenterStart) {
-        Crossfade(text, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(), label = "readout") {
+        Crossfade(text, animationSpec = motion(MaterialTheme.motionScheme.fastEffectsSpec()), label = "readout") {
             if (it != null) {
                 Text(
                     it,

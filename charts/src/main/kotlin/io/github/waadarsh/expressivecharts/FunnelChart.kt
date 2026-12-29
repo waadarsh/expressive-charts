@@ -45,7 +45,12 @@ public fun FunnelChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     valueFormatter: (Float) -> String = ::formatCount,
     height: Dp = Dp.Unspecified,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Rows, modifier, if (height != Dp.Unspecified) height else (48 * stages.size.coerceAtLeast(3)).dp, SkeletonHeader.Readout)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val strong = MaterialTheme.colorScheme.onSurface

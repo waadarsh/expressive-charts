@@ -44,7 +44,12 @@ public fun RangeBandChart(
     valueFormatter: (Float) -> String = ::formatValue,
     height: Dp = ExpressiveChartDefaults.Height,
     style: LineStyle = LineStyle.Smooth,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Line, modifier, height, SkeletonHeader.Key)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(Unit)

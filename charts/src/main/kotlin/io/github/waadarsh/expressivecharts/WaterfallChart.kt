@@ -39,7 +39,12 @@ public fun WaterfallChart(
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     valueFormatter: (Float) -> String = ::formatValue,
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Bars, modifier, height, SkeletonHeader.Readout)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(steps)

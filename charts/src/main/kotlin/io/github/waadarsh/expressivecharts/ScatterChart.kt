@@ -38,7 +38,16 @@ public fun ScatterChart(
     modifier: Modifier = Modifier,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        if (series.size > 1) {
+            LoadingChart(SkeletonKind.Scatter, modifier, height, SkeletonHeader.Key, SkeletonHeader.Readout)
+        } else {
+            LoadingChart(SkeletonKind.Scatter, modifier, height, SkeletonHeader.Readout)
+        }
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val reveal by rememberReveal(series)

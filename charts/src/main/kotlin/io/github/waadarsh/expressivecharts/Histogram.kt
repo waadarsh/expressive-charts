@@ -32,7 +32,12 @@ public fun Histogram(
     showMean: Boolean = true,
     colors: ChartColors = ExpressiveChartDefaults.colors(),
     height: Dp = ExpressiveChartDefaults.Height,
+    loading: Boolean = false,
 ) {
+    if (loading) {
+        LoadingChart(SkeletonKind.Bars, modifier, height, SkeletonHeader.Readout)
+        return
+    }
     val measurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall
     val bins = remember(values, binCount) { histogramBins(values, binCount) }

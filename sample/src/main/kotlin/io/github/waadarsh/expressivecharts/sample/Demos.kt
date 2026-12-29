@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.*
@@ -47,7 +45,7 @@ private fun icon(path: String) = ImageVector.Builder(defaultWidth = 20.dp, defau
 private val Bolt = icon("M13,2L4,14h6l-1,8 9,-12h-6z")
 private val Steps = icon("M7,2c2,0 3,2 3,5s-1,5 -3,5s-3,-2 -3,-5s1,-5 3,-5z M5,14h4v1c0,3 -4,3 -4,0z M17,7c2,0 3,2 3,5s-1,5 -3,5s-3,-2 -3,-5s1,-5 3,-5z M15,19h4v1c0,3 -4,3 -4,0z")
 
-val demos: List<Demo> = listOf(
+private val chartDemos: List<Demo> = listOf(
     Demo("tiles", "Metric tiles") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile("Steps", "2,045", progress = 0.25f) { Icon(Steps, contentDescription = null) }
@@ -58,11 +56,7 @@ val demos: List<Demo> = listOf(
     Demo("goal", "Goal · tap to switch range") {
         var week by remember { mutableStateOf(true) }
         Column {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("This week", "Last week").forEachIndexed { i, name ->
-                    SegmentedButton(week == (i == 0), { week = i == 0 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
-                }
-            }
+            SlidingPills(listOf("This week", "Last week"), if (week) 0 else 1, { week = it == 0 }, Modifier.padding(bottom = 8.dp))
             val steps = if (week) listOf(6f, 9f, 7f, 11f, 8f, 12f, 10f) else listOf(9f, 5f, 10f, 6f, 12f, 7f, 8f)
             BarChart(listOf(ChartSeries("Steps (k)", steps)), days, goal = Goal(10f, "Goal 10k"), showLatest = true)
         }
@@ -284,3 +278,5 @@ val demos: List<Demo> = listOf(
         )
     },
 )
+
+val demos: List<Demo> by lazy { chartDemos + componentDemos }
