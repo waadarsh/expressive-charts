@@ -6,7 +6,7 @@ plugins {
 
 group = "io.github.waadarsh"
 // The release workflow passes the tag's version.
-version = providers.gradleProperty("VERSION_NAME").getOrElse("0.2.0")
+version = providers.gradleProperty("VERSION_NAME").getOrElse("0.3.0")
 
 android {
     namespace = "io.github.waadarsh.expressivecharts"

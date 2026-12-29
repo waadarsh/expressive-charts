@@ -42,7 +42,7 @@ Tap or drag to read values. They appear above the plot, never over the data: a l
 
 ## Components
 
-Added after 0.2.0, so they need the next release or a build from source.
+New in 0.3.0, along with `loading` on every chart, `badgeCount` on `MetricTile` and the `LocalChartAnimations` switch.
 
 | Composable | Main parameters | Touch |
 |---|---|---|
@@ -104,7 +104,7 @@ LineChart(series, xLabels = months, loading = data == null)
 
 ```kotlin
 CompositionLocalProvider(LocalChartAnimations provides false) {
-    // Nothing in the library moves in here: no entrances, sliding, rolling, shimmer or pulse.
+    // Nothing in the library moves in here: no entrances, sliding, rolling, morphing, shimmer or pulse.
 }
 ```
 
@@ -132,7 +132,7 @@ The library is on Maven Central:
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("io.github.waadarsh:expressive-charts:0.2.0")
+    implementation("io.github.waadarsh:expressive-charts:0.3.0")
 }
 ```
 
