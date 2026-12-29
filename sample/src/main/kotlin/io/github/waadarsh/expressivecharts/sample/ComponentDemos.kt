@@ -1,5 +1,8 @@
 package io.github.waadarsh.expressivecharts.sample
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -66,11 +69,15 @@ internal fun SlidingPills(options: List<String>, selected: Int, onSelect: (Int) 
         }
         Row {
             options.forEachIndexed { i, name ->
+                val presses = remember { MutableInteractionSource() }
+                val focused by presses.collectIsFocusedAsState()
                 Box(
                     Modifier
                         .width(each)
                         .heightIn(min = 40.dp)
-                        .selectable(i == selected, role = Role.RadioButton) { onSelect(i) },
+                        // No ripple, which would lie over the sliding pill like a shadow.
+                        .selectable(i == selected, presses, indication = null, role = Role.RadioButton) { onSelect(i) }
+                        .then(if (focused) Modifier.border(2.dp, scheme.outline, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

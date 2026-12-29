@@ -1,5 +1,7 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.border
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.launch
@@ -19,6 +21,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -161,7 +165,7 @@ public fun <T> DataTable(
         )
         val scroll = rememberScrollState()
         val pill = remember { SortPill() }
-        val pillColor = MaterialTheme.colorScheme.primaryContainer
+        val pillColor = MaterialTheme.colorScheme.secondaryContainer
         pill.Follow(order?.column)
         // Rows glide from where they were to where the new order puts them.
         val previous = remember { PreviousOrder<T>() }
@@ -225,22 +229,32 @@ private fun HeaderCell(title: String, numeric: Boolean, sort: TableSort?, column
     val scheme = MaterialTheme.colorScheme
     val on = sort != null
     val ink by animateColorAsState(
-        if (on) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
         motion(MaterialTheme.motionScheme.fastEffectsSpec()),
         label = "header",
     )
-    Box(contentAlignment = if (numeric) Alignment.CenterEnd else Alignment.CenterStart) {
+    val presses = remember { MutableInteractionSource() }
+    val focused by presses.collectIsFocusedAsState()
+    // The whole cell, at least 48 dp tall, takes the tap; the visible pill is smaller. There is no
+    // ripple, which would lie over the sliding pill like a shadow.
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clickable(presses, indication = null, role = Role.Button, onClickLabel = "Sort by $title", onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                collectionItemInfo = CollectionItemInfo(0, 1, column, 1)
+                if (sort != null) stateDescription = if (sort.descending) "Sorted descending" else "Sorted ascending"
+            },
+        contentAlignment = if (numeric) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
         Row(
             Modifier
                 .onGloballyPositioned { pill.place(column, it) }
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Sort by $title", onClick = onClick)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 8.dp)
-                .semantics {
-                    collectionItemInfo = CollectionItemInfo(0, 1, column, 1)
-                    if (sort != null) stateDescription = if (sort.descending) "Sorted descending" else "Sorted ascending"
-                },
+                .then(if (focused) Modifier.border(2.dp, scheme.outline, CircleShape) else Modifier)
+                .heightIn(min = 32.dp)
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
