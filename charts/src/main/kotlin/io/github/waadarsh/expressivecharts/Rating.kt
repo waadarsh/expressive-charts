@@ -128,7 +128,7 @@ public fun Rating(
             val pop = remember { Animatable(1f) }
             LaunchedEffect(picks) {
                 if (picks > 0 && clean > i && clean <= i + 1) {
-                    pop.snapTo(1.25f)
+                    pop.animateTo(1.18f, popSpec)
                     pop.animateTo(1f, popSpec)
                 } else {
                     pop.snapTo(1f)

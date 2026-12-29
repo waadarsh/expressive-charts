@@ -196,15 +196,24 @@ val componentDemos: List<Demo> = listOf(
         }
     },
     Demo("events", "Event timeline") {
-        EventTimeline(
-            listOf(
-                TimelineEvent("08:12", "Left home", "Start of trip"),
-                TimelineEvent("08:40", "Fuel stop", "12.4 L", shape = MaterialShapes.Cookie9Sided),
-                TimelineEvent("09:15", "Slow traffic", "22 min at walking pace", shape = MaterialShapes.Triangle, color = MaterialTheme.colorScheme.tertiary),
-                TimelineEvent("09:52", "Arriving", "4 km to go", shape = MaterialShapes.Sunny, state = EventState.Current),
-                TimelineEvent("10:05", "Parked", "Expected", state = EventState.Upcoming),
-            ),
+        var now by remember { mutableIntStateOf(3) }
+        val events = listOf(
+            TimelineEvent("08:12", "Left home", "Start of trip"),
+            TimelineEvent("08:40", "Fuel stop", "12.4 L", shape = MaterialShapes.Cookie9Sided),
+            TimelineEvent("09:15", "Slow traffic", "22 min at walking pace", shape = MaterialShapes.Triangle, color = MaterialTheme.colorScheme.tertiary),
+            TimelineEvent("09:52", "Arriving", "4 km to go", shape = MaterialShapes.Sunny),
+            TimelineEvent("10:05", "Parked", "Expected"),
         )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            EventTimeline(
+                events.mapIndexed { i, event ->
+                    event.copy(state = if (i < now) EventState.Done else if (i == now) EventState.Current else EventState.Upcoming)
+                },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Button({ now = if (now >= events.size) 3 else now + 1 }) { Text(if (now >= events.size) "Start over" else "Advance") }
+            }
+        }
     },
     Demo("stepper", "Stepper") {
         var at by remember { mutableIntStateOf(2) }
@@ -214,7 +223,7 @@ val componentDemos: List<Demo> = listOf(
             Stepper(steps, currentStepIndex = at, onStepClick = { at = it })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 OutlinedButton({ at = (at - 1).coerceAtLeast(0) }) { Text("Back") }
-                Button({ at = (at + 1).coerceAtMost(steps.size) }) { Text("Next") }
+                Button({ at += 1 }, enabled = at < steps.size) { Text(if (at >= steps.size - 1) "Done" else "Next") }
             }
         }
     },

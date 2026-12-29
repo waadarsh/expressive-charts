@@ -1,5 +1,8 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.graphics.shapes.Morph
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -48,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.waadarsh.expressivecharts.internal.motion
-import io.github.waadarsh.expressivecharts.internal.shapePath
+import io.github.waadarsh.expressivecharts.internal.morphPath
 
 /** One step of a [Stepper]. [detail] is shown only when the steps are stacked. */
 @Immutable
@@ -190,6 +193,10 @@ private fun VerticalSteps(steps: List<Step>, current: Int, onClick: ((Int) -> Un
 private fun StepNode(index: Int, step: Step, state: StepState, count: Int, onClick: ((Int) -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     val size by animateDpAsState(if (state == StepState.Current) 36.dp else 32.dp, motion(MaterialTheme.motionScheme.fastSpatialSpec()), label = "node")
+    // 0 is the current step's cookie, 1 the finished circle with its tick.
+    val done by animateFloatAsState(if (state == StepState.Done) 1f else 0f, motion(MaterialTheme.motionScheme.fastSpatialSpec()), label = "done")
+    val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Circle) }
+    val measure = remember { PathMeasure() }
     val spoken = "Step ${index + 1} of $count: ${step.title}, " + when (state) {
         StepState.Done -> "completed"
         StepState.Current -> "current"
@@ -204,19 +211,23 @@ private fun StepNode(index: Int, step: Step, state: StepState, count: Int, onCli
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {
-            when (state) {
-                StepState.Done -> {
-                    drawCircle(scheme.primary)
+            if (state == StepState.Upcoming) {
+                drawCircle(scheme.outline, this.size.width / 2 - 2.dp.toPx(), style = Stroke(2.dp.toPx()))
+            } else {
+                val t = done.coerceIn(0f, 1f)
+                drawPath(morphPath(morph, t, center, this.size.width), scheme.primary)
+                if (t > 0f) {
                     val s = this.size.width
                     val tick = Path().apply {
                         moveTo(s * 0.3f, s * 0.52f)
                         lineTo(s * 0.44f, s * 0.65f)
                         lineTo(s * 0.7f, s * 0.37f)
                     }
-                    drawPath(tick, scheme.onPrimary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    measure.setPath(tick, false)
+                    val drawn = Path()
+                    measure.getSegment(0f, measure.length * t, drawn, true)
+                    drawPath(drawn, scheme.onPrimary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
-                StepState.Current -> drawPath(shapePath(MaterialShapes.Cookie9Sided, center, this.size.width), scheme.primary)
-                StepState.Upcoming -> drawCircle(scheme.outline, this.size.width / 2 - 2.dp.toPx(), style = Stroke(2.dp.toPx()))
             }
         }
         if (state != StepState.Done) {

@@ -1,5 +1,6 @@
 package io.github.waadarsh.expressivecharts.internal
 
+import androidx.graphics.shapes.Morph
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -70,8 +71,15 @@ internal fun <T> HapticFeedback.tickOnChange(old: T?, new: T?) {
 }
 
 /** A [polygon] (normalised to 0..1, as MaterialShapes are) scaled to [size] around [center]. */
-internal fun shapePath(polygon: RoundedPolygon, center: Offset, size: Float): Path {
-    val path = polygon.toPath().asComposePath()
+internal fun shapePath(polygon: RoundedPolygon, center: Offset, size: Float): Path =
+    polygon.toPath().asComposePath().fit(center, size)
+
+/** [morph] at [progress], between two polygons normalised to 0..1, sized as [shapePath] is. */
+internal fun morphPath(morph: Morph, progress: Float, center: Offset, size: Float): Path =
+    morph.toPath(progress).asComposePath().fit(center, size)
+
+private fun Path.fit(center: Offset, size: Float): Path {
+    val path = this
     val bounds = path.getBounds()
     val scale = size / maxOf(bounds.width, bounds.height)
     val matrix = Matrix()

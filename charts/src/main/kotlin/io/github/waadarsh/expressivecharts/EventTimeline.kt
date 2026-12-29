@@ -1,5 +1,7 @@
 package io.github.waadarsh.expressivecharts
 
+import io.github.waadarsh.expressivecharts.internal.rememberPulse
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
@@ -63,7 +65,8 @@ public data class TimelineEvent(
 
 /**
  * A vertical list of events joined by a line, which turns dashed where it reaches what has not
- * happened yet. At large text sizes the time moves above the title.
+ * happened yet. The current marker gives off a slow halo, and when an event is reached the line
+ * fills towards it. At large text sizes the time moves above the title.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,6 +89,13 @@ public fun EventTimeline(events: List<TimelineEvent>, modifier: Modifier = Modif
             val next = events.getOrNull(i + 1)
             val color by animateColorAsState(event.color.takeOrElse { scheme.primary }, motion(MaterialTheme.motionScheme.fastEffectsSpec()), label = "marker")
             val markerSize by animateDpAsState(if (current) 22.dp else 16.dp, motion(MaterialTheme.motionScheme.defaultSpatialSpec()), label = "size")
+            // How much of the line to the next event is solid.
+            val filled by animateFloatAsState(
+                if (next?.state == EventState.Upcoming) 0f else 1f,
+                motion(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                label = "line",
+            )
+            val halo = rememberPulse(current && LocalChartAnimations.current, millis = 2400)
             Row(
                 Modifier
                     .height(IntrinsicSize.Min)
@@ -111,6 +121,11 @@ public fun EventTimeline(events: List<TimelineEvent>, modifier: Modifier = Modif
                         val shape = event.shape ?: MaterialShapes.Circle
                         val ring = scheme.outline
                         Canvas(Modifier.size(24.dp)) {
+                            val t = halo.value
+                            if (current && t < 1f) {
+                                // A ring outside the marker, so nothing is laid over it.
+                                drawCircle(color.copy(alpha = 0.45f * (1f - t)), (12f + 4f * t).dp.toPx(), style = Stroke(2.dp.toPx()))
+                            }
                             if (upcoming) {
                                 drawCircle(ring, 7.dp.toPx(), style = Stroke(2.dp.toPx()))
                             } else {
@@ -119,17 +134,16 @@ public fun EventTimeline(events: List<TimelineEvent>, modifier: Modifier = Modif
                         }
                     }
                     if (next != null) {
-                        val dashed = next.state == EventState.Upcoming
-                        val line = if (dashed) scheme.outline else scheme.primary
+                        val ahead = scheme.outline
+                        val passed = scheme.primary
                         Canvas(Modifier.width(3.dp).weight(1f).padding(vertical = 3.dp)) {
-                            drawLine(
-                                line,
-                                Offset(size.width / 2, 0f),
-                                Offset(size.width / 2, size.height),
-                                size.width,
-                                cap = if (dashed) StrokeCap.Butt else StrokeCap.Round,
-                                pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())) else null,
-                            )
+                            val x = size.width / 2
+                            val reach = size.height * filled.coerceIn(0f, 1f)
+                            if (reach < size.height) {
+                                val dashes = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                                drawLine(ahead, Offset(x, reach), Offset(x, size.height), size.width, pathEffect = dashes)
+                            }
+                            if (reach > 0f) drawLine(passed, Offset(x, 0f), Offset(x, reach), size.width, StrokeCap.Round)
                         }
                     }
                 }

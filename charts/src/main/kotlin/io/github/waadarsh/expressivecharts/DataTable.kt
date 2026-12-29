@@ -1,5 +1,7 @@
 package io.github.waadarsh.expressivecharts
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.border
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -260,10 +262,14 @@ private fun HeaderCell(title: String, numeric: Boolean, sort: TableSort?, column
         ) {
             Text(title, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1, softWrap = false)
             if (sort != null) {
+                val turn by animateFloatAsState(if (sort.descending) 0f else 180f, motion(MaterialTheme.motionScheme.fastSpatialSpec()), label = "arrow")
                 Canvas(Modifier.size(10.dp)) {
-                    val tip = if (sort.descending) size.height * 0.8f else size.height * 0.2f
-                    val base = size.height - tip
-                    drawPath(Path().apply { moveTo(0f, base); lineTo(size.width, base); lineTo(size.width / 2, tip); close() }, ink)
+                    // Drawn pointing down; half a turn points it up.
+                    val base = size.height * 0.2f
+                    val tip = size.height * 0.8f
+                    rotate(turn) {
+                        drawPath(Path().apply { moveTo(0f, base); lineTo(size.width, base); lineTo(size.width / 2, tip); close() }, ink)
+                    }
                 }
             }
         }
