@@ -2,6 +2,11 @@
 
 # Expressive Charts
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.waadarsh/expressive-charts)](https://central.sonatype.com/artifact/io.github.waadarsh/expressive-charts)
+[![CI](https://github.com/waadarsh/expressive-charts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/waadarsh/expressive-charts/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+![minSdk 24](https://img.shields.io/badge/minSdk-24-brightgreen)
+
 Charts for Jetpack Compose in the style of **Material 3 Expressive**: rounded and wavy forms, shape-library markers, springy entrances and dynamic colour.
 
 Material 3 has no official chart components. This is an independent design, not a Google product.
